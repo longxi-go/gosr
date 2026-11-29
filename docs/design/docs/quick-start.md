@@ -68,6 +68,10 @@ owns listener matching and delivery; the producer depends only on `event.Publish
 See the [event contract](contracts/events-ordering.md) for ordering, failure and
 concurrency semantics.
 
+For source-driven generators, the [source annotation guide](contracts/annotations.md)
+shows custom Go struct schemas, file-local imports and canonical typed usages.
+Importing those schemas does not register runtime objects.
+
 The optional pipeline/codegen helpers and the separate `gosr/tools` module are
 used by generators that need those mechanisms. They are not required for ordering,
 events, environment or IoC interface use.

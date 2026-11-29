@@ -60,5 +60,8 @@ func Notify(ctx context.Context, publisher event.Publisher, invoiceID string) er
 发布器实现负责监听器匹配和投递，生产方仅依赖 `event.Publisher`。
 排序、失败和并发语义见[事件契约](contracts/events-ordering.zh.md)。
 
+[注释注解指南](contracts/annotations.zh.md)介绍如何用 Go 结构体定义 Schema，
+在文件内导入并使用注解，以及生成器如何校验属性。导入这些 Schema 不会注册运行时对象。
+
 需要相关机制的生成器可使用 pipeline/codegen 辅助功能及独立的 `gosr/tools` 模块。
 使用排序、事件、环境或 IoC 接口不需要这些工具包。

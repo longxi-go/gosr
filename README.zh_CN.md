@@ -21,6 +21,7 @@ flowchart TB
 
 | 领域 | 公开包 | 规范 |
 | --- | --- | --- |
+| 注释注解 | `pkg/annotation`、`pkg/annotation/{meta,ioc,props,http}` | [Schema、注解用法、属性填写状态与源码编译](docs/design/docs/contracts/annotations.zh.md) |
 | IoC | `pkg/ioc` | [定义、查询、注册、作用域和错误](docs/design/docs/contracts/ioc-contracts.zh.md) |
 | 生命周期 | `pkg/lifecycle` | [独立的 Init、Start、Stop 和 Destroy 能力](docs/design/docs/contracts/ioc-contracts.zh.md) |
 | 排序 | `pkg/ordered` | [优先级分组和排序规则](docs/design/docs/contracts/events-ordering.zh.md) |
@@ -29,8 +30,8 @@ flowchart TB
 
 可选的[流水线](docs/design/docs/contracts/pipeline.zh.md)和
 [代码生成辅助功能](docs/design/docs/contracts/codegen.zh.md)为工具提供可执行支持。
-独立版本的 [tools 模块](tools/README.zh_CN.md)适配包加载和注解解析。
-采用契约无需使用这些辅助功能。
+独立版本的 [tools 模块](tools/README.zh_CN.md)提供包加载与源码 Schema 编译。
+采用运行时契约无需使用这些辅助功能。
 
 ## 使用契约
 
@@ -55,6 +56,19 @@ var _ ordered.Ordered = Audit{}
 
 [快速开始](docs/design/docs/quick-start.zh.md)演示如何通过公开接口声明排序能力和发布类型化事件。
 [架构与兼容性](docs/design/docs/architecture.zh.md)说明实现方职责、辅助功能保证及生成 ABI 边界。
+
+## 源码定义的注解
+
+可移植注解 Schema 是带有显式元注解的 Go 结构体。源码编译器将
+`+at:ioc:Component` 和 `+at:props:ConfigurationProperties:prefix="service"`
+等注释解析为注解用法，以包路径和类型名标识定义，并保留类型化属性值。
+显式输入、默认值和缺失状态独立于 Go 零值保存。
+框架内置注解支持命名空间／名称简写、文件内别名和全限定引用，三者采用相同的定义身份。
+自定义 Schema 通过 `+annotation:import` 绑定或全限定名引用。
+`pkg/annotation/http` 声明 `http` 命名空间下的 Controller 与请求映射注解；
+`+at:http:Request`、`+at:http:Get` 分别简写 `RequestMapping`、`GetMapping`，也支持完整名称。
+HTTP 处理和后端集成由使用方实现。
+Schema 定义、目标规则、类型引用和生成器接入见[注释注解指南](docs/design/docs/contracts/annotations.zh.md)。
 
 ## 文档与贡献
 

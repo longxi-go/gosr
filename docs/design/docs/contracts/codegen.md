@@ -1,8 +1,9 @@
 # Code-generation mechanisms
 
 These optional packages provide executable helpers for independent code generators.
-Each generator defines its domain annotation schemas, semantic models, graph algorithms,
-target-module policy, manifests and emission rules.
+Portable annotation contracts and standard schemas live in `pkg/annotation`.
+Each generator defines its domain extensions and interpretation, semantic models,
+graph algorithms, target-module policy, manifests and emission rules.
 
 Generators select their stages and order; gosr supplies no fixed compiler pipeline.
 
@@ -20,18 +21,20 @@ flowchart TB
 
 | Package | Guarantee | Caller responsibility |
 | --- | --- | --- |
+| `pkg/codegen/generated` | Canonical leading notices and first-line ownership checks | Use a short project or tool name as identity |
 | `pkg/codegen/imports` | Deterministic imports, collision diagnostics, go/types spelling | Select aliases and check `List` errors before output |
 | `pkg/codegen/artifact` | Detached bytes, normalized sorted paths, duplicate rejection | Use one path base, choose output kinds and language versions |
 | `pkg/codegen/diagnostic` | Phase, position, message and wrapped cause | Avoid secret data in diagnostics |
 | `pkg/codegen/render` | Immutable templates with dot-key missing-key errors and contextual execution errors | Provide named models and template functions |
 | `pkg/codegen/output` | Ownership preflight, staging, no-op skips and per-file replacement | Select stale paths, serialize writers, decide publication policy |
 | `tools/pkg/packageload` | Copied input config/overlays and sorted diagnostics | Select roots, mode, environment, flags and isolation policy |
-| `tools/pkg/annotation` | controller-tools marker parsing with source positions | Define schemas, placement, repetition and domain validation |
+| `tools/pkg/annotation` | Source-defined schemas, canonical typed usages, presence/default provenance and dependency snapshots | Select source inputs, traverse semantic targets, check domain rules and persist owned dependency inputs |
 
 Root packages depend only on the standard library. The nested `gosr/tools`
 module has its own module path and version. Runtime contracts never import it.
-Source notices and formatting are caller-owned transformations before validation
-and output. The generated ABI must match the chosen runtime's expectations.
+Generated notices use `pkg/codegen/generated` and occupy the first line. Optional
+license notices and formatting are applied before validation and output. The
+generated ABI must match the chosen runtime's expectations.
 
 ## Imports and artifacts
 
@@ -72,13 +75,23 @@ mutable slices, maps and overlay bytes. Discovery may intentionally return
 incomplete types; call `Errors` when correctness is required. Passing a context
 or overlay does not itself establish filesystem or module-download isolation.
 
-Annotation parsing recognizes `//` marker comments in explicitly supplied doc
-groups. Prefixes start with `+` and contain no whitespace; `+` selects all markers.
-Argument conversion follows controller-tools. In v0.20.1, narrow integer samples
-such as `int32` may wrap out-of-range values; use a wider or string representation
-and validate the domain range before narrowing. `TypeComments` prefers a type's
-doc group and otherwise uses the enclosing declaration doc. In a grouped
-declaration the fallback applies to each selected
-type. Function doc groups may explicitly use controller-tools' type target;
-function support and placement policy remain generator-owned. No runtime scan or
-reflection-based annotation engine is included.
+`annotation.NewSourceCompiler` loads named Go struct schemas through builtin
+catalogs, file-local aliases or fully qualified references. `File` resolves bindings;
+`SourceFile.Parse` validates schema targets, repetition, property types and
+omission/default rules, returning portable canonical usages. It validates known
+foreign-domain annotations as well as those interpreted by the caller.
+
+`TypeComments` prefers a type's doc group and otherwise uses its enclosing
+declaration doc. In grouped declarations this fallback applies to each selected
+type. The caller supplies semantic targets, distinguishing functions, receiver or
+interface methods and fields. The source compiler does not discover application
+Beans or generate domain code.
+
+`SourceSnapshots` and `VerifySources` provide portable consulted-source freshness
+checks. `DependencySourceFor` emits the shared `zz_annotations.import.gen.go` input
+for `go mod tidy`, excluding self-imports. Callers persist it through their own
+artifact/output pipeline after parsing the selected package's complete annotation
+set. Domain-specific cleanup cannot remove this file from unselected packages. Loading schemas
+does not execute package initialization or require a complete application build.
+See [source annotations](annotations.md) for the source language, exact public
+API boundaries, type references and retention rules.

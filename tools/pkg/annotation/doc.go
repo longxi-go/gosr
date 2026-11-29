@@ -12,8 +12,31 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package annotation adapts controller-tools markers to positioned Go
-// comments, including explicit declaration-doc selection. Schemas, target
-// mapping, repeatability and semantic interpretation belong to generators; no
-// Bean or configuration annotation is built in.
+// Package annotation compiles source-declared annotation schemas and validates
+// their applications independently of domain generators and application boot.
+// Go structs and explicit metadata define schemas; canonical package identities
+// prevent aliases, namespace shorthand and full paths bypassing duplicate rules.
+// Source usages retain typed literals, presence, origin and semantic targets.
+//
+// A SourceCompiler belongs to one sequential generator invocation. File contexts
+// keep annotation imports file-local. Builtin catalogs bind namespace/name pairs
+// and explicit spelling aliases to canonical identities;
+// explicit references never fall back to scanning other packages. Schema loading
+// uses the caller's module/workspace/vendor/overlay selection without executing
+// application initialization or rewriting module metadata and dependency source.
+// Standard Go loading may populate download and build caches. Schema imports,
+// type declarations and constants must check successfully; unrelated application
+// function bodies and variable declarations defer to the consumer's final Go
+// checker so generated methods can satisfy interfaces on first generation.
+//
+// Type references receive semantic Go checking during parsing. ResolveType
+// independently checks expressions in a detached scope that reuses the
+// caller's original named types, preserving assignability and interface checks.
+// Supplied type expressions retain source spelling. Default references use
+// canonical package paths, including inside composite expressions, to preserve
+// declaration scope across files; ResolveType understands this representation.
+// Quoted tags, literals and constant expressions retain their Go semantics.
+//
+// Dependencies and tagged dependency source are returned to the owning generator
+// for fingerprinting and persistence; this package never writes generated files.
 package annotation

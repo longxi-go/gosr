@@ -1,0 +1,51 @@
+// Copyright © 2026-present the longxi-go/gosr authors. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     https://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package app
+
+type Label string
+
+type Count int8
+
+// +at:annotation:Definition
+// +at:annotation:Target={struct}
+type Audited struct {
+	// +at:annotation:Attribute:name=label
+	Label Label
+	// +at:annotation:Attribute:name=enabled,optional=true
+	Enabled bool
+	// +at:annotation:Attribute:name=count,optional=true
+	Count Count
+	// +at:annotation:Attribute:name=names,optional=true
+	Names []Label
+	// +at:annotation:Attribute:name=fallback,default=false
+	Fallback bool
+	// +at:annotation:Attribute:name=missing,optional=true
+	Missing string
+}
+
+func init() {
+	panic("schema loading must never execute initialization")
+}
+
+type Configuration struct{}
+
+func Build() {
+	var configuration Configuration
+	configuration.GeneratedBind()
+}
+
+var _ interface {
+	GeneratedBind()
+} = (*Configuration)(nil)

@@ -66,6 +66,7 @@ plugins:
                 - 快速开始: quick-start.md
                 - 架构: architecture.md
             - 规范:
+                - 注释注解: contracts/annotations.md
                 - IoC: contracts/ioc-contracts.md
                 - 排序与事件: contracts/events-ordering.md
                 - 环境: contracts/environment.md
@@ -113,6 +114,7 @@ nav:
       - Quick Start: quick-start.md
       - Architecture: architecture.md
   - Contracts:
+      - Source Annotations: contracts/annotations.md
       - IoC: contracts/ioc-contracts.md
       - Ordering and Events: contracts/events-ordering.md
       - Environment: contracts/environment.md

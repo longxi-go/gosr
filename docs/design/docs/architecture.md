@@ -19,8 +19,10 @@ container, event dispatcher or configuration engine.
 The optional pipeline and codegen packages are reusable executable mechanisms.
 The pipeline runs named steps sequentially and stops at the first failure.
 Separate codegen packages handle imports, immutable artifacts, diagnostics,
-strict templates and staged output. Each tool defines its own phases, annotation
-schemas, semantic models, graph algorithms and output policy.
+strict templates and staged output. Source annotation contracts and standard
+schemas live in `pkg/annotation`; their shared source compiler lives in
+`gosr/tools`. Each tool defines its phases, domain schemas and interpretation,
+semantic models, graph algorithms and output policy.
 
 ## Contracts and mechanisms
 
@@ -41,20 +43,37 @@ profile-aware environments, revision-pinned snapshots and typed `Bindable`
 objects. Implementations own decoders, filesystem/network resources, refresh and
 watching, while preserving snapshot and binding atomicity.
 
+## Source metadata and domain ownership
+
+`pkg/annotation` separates schema definitions from validated applications. A
+canonical package-path/type identity remains stable across short and qualified
+references. Typed literals retain source precision, while usage attributes retain
+explicit presence and supplied/default/absent origins. The `meta`, `ioc`, `props` and
+`http` definition packages contain source declarations, not runtime discovery or
+container engines.
+
+The source compiler loads explicitly selected definition packages without running
+initialization. Consumers choose semantic declaration targets, enforce domain
+placement and interpret canonical usages. Known foreign-domain schemas remain
+visible to shared validation. Gosr owns portable HTTP declarations; consumers
+own Controller management, route analysis and backend integration. Gosr provides
+no HTTP runtime or AOP schemas. See [source annotations](contracts/annotations.md)
+for the source language, type-reference boundary and generated dependency inputs.
+
 ## Separate module boundary
 
 ```mermaid
 flowchart TB
-    G["Code generators"] --> T["gosr/tools adapters"]
+    G["Code generators"] --> T["gosr/tools loading + source compilation"]
     G --> F["Formatting integration"]
     T --> R["gosr root helpers"]
-    T --> X["controller-tools<br/>x/tools"]
+    T --> X["x/tools"]
     F --> U["Formatter selected by the generator"]
 ```
 
 `gosr/tools` has its own module path, go.mod and version. It adapts package loading
-and marker parsing; runtime contract packages never import it. Consumers of both
-modules declare and resolve both module paths. Selecting gosr in a workspace does
+and source-schema compilation; runtime contract packages never import it.
+Consumers of both modules declare and resolve both module paths. Selecting gosr in a workspace does
 not select its nested tools module automatically.
 
 ## Compatibility

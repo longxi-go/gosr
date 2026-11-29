@@ -3,8 +3,8 @@
 ## Project Purpose and Scope
 
 - gosr defines shared Go interfaces, data contracts and observable semantics, with an ecosystem role comparable to PHP PSR.
-- It is a standards layer, not an IoC container, annotation compiler or application framework.
-- Contract areas include IoC, lifecycle, events, ordering and configuration environments. Additional domains require a concrete shared need and an explicitly scoped design.
+- Its root module is a standards layer, not an IoC container or application framework. The separately versioned tools module provides shared source-annotation compilation mechanisms.
+- Contract areas include source-annotation metadata, IoC, lifecycle, events, ordering and configuration environments. Additional domains require a concrete shared need and an explicitly scoped design.
 - Specify what implementations guarantee while leaving discovery, construction, graph algorithms, scheduling and code emission to implementations.
 - Keep container engines, domain scanners, domain generators, framework adapters and bootstrap machinery out of gosr production APIs.
 - Shared pipeline and compiler mechanisms belong in cohesive `pkg/pipeline` and `pkg/codegen` packages; tool-dependent adapters belong in the separate `tools` module. Core must remain standard-library-only; domain generation and dependency policies remain consumer-owned.
@@ -315,8 +315,34 @@ default:
   not permit raw framework discriminators, protocol tokens or policy defaults.
 - In Gosr, portable contract constants belong beside their contracts; generic
   code-generation constants belong to their mechanism package, and
-  controller-tools parsing details belong in `tools`. Container traversal
-  states, consumer annotation schemas and binding symbols remain consumer-owned.
+  source loading and annotation parsing belong in `tools`. Container traversal
+  states, framework-specific annotation schemas and binding symbols remain consumer-owned.
+- Portable source-annotation contracts and standard definitions belong in `pkg/annotation`; source Schema loading and parsing belong in `tools/pkg/annotation`. Definition packages must remain independent of consumer implementation packages.
+- Portable HTTP annotation declarations belong in `gosr/pkg/annotation/http`,
+  registered in the `http` namespace. Keep Controller processing and native backend
+  behavior with their implementations. Builtin spelling aliases MUST be explicit
+  bindings to one canonical schema, sharing attributes, targets and duplicate checks;
+  do not duplicate definitions or infer aliases from suffixes.
+- Annotation references use canonical package/type identity. Framework builtins may use
+  explicitly registered namespace/name shorthand; explicit file-local aliases and full
+  references remain valid. Multiple definition packages may share a namespace, but
+  conflicting builtin identities must fail. Keep additional catalogs consistent across
+  generators processing shared source. Do not infer packages from short names or execute
+  application `init` functions to discover definitions.
+
+## Generated Source Ownership
+
+- Use `gosr/pkg/codegen/generated` for canonical generated-code notices and
+  ownership checks. The notice MUST occupy the first line and identify the
+  short project or tool name (`ioc`, `nemo`, `gosr`). Keep optional copyright
+  notices below it;
+  do not duplicate markers or infer ownership from text elsewhere in a file.
+- Use the shared source compiler's `zz_annotations.import.gen.go` filename,
+  owner and rendering API. Parse a selected package's complete annotation set
+  before producing its single retention file. Domain-specific stale-output
+  cleanup MUST NOT remove shared files from unselected packages.
+- Define schema names and attribute keys beside their owning definitions;
+  consumers MUST reference those constants instead of duplicating wire values.
 
 ## Multi-Repository Development
 

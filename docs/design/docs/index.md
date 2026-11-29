@@ -22,6 +22,7 @@ flowchart TB
 
 | Area | Public package | Observable behavior |
 | --- | --- | --- |
+| [Source annotations](contracts/annotations.md) | `pkg/annotation`, `pkg/annotation/{meta,ioc,props,http}` | Canonical source metadata, typed values, presence, defaults and standard schemas |
 | [IoC and lifecycle](contracts/ioc-contracts.md) | `pkg/ioc`, `pkg/lifecycle` | Metadata, lookup, registration, scopes, ownership and lifecycle transitions |
 | [Ordering and events](contracts/events-ordering.md) | `pkg/ordered`, `pkg/event` | Precedence groups, typed matching, synchronous delivery and cancellation |
 | [Environment](contracts/environment.md) | `pkg/environment` | Immutable values, property resolution, profiles, snapshot publication and typed binding |
@@ -39,6 +40,7 @@ diagnostics, templates and staged file output. They are executable helpers that
 can be composed independently of the runtime contracts.
 
 The root module uses only the standard library. The separately versioned
-`gosr/tools` module contains package-loading and annotation adapters with external
-dependencies. See [architecture and compatibility](architecture.md) for module
+`gosr/tools` module contains package loading and source-schema compilation with
+external dependencies. The [source annotation guide](contracts/annotations.md)
+explains file-local imports, custom schemas and dependency retention. See [architecture and compatibility](architecture.md) for module
 boundaries and compatibility constraints.

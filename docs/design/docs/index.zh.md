@@ -20,6 +20,7 @@ flowchart TB
 
 | 领域 | 公开包 | 可观察行为 |
 | --- | --- | --- |
+| [注释注解](contracts/annotations.zh.md) | `pkg/annotation`、`pkg/annotation/{meta,ioc,props,http}` | 注解标识、类型化值、属性填写状态、默认值及标准 Schema |
 | [IoC 与生命周期](contracts/ioc-contracts.zh.md) | `pkg/ioc`、`pkg/lifecycle` | 元数据、查询、注册、作用域、所有权和生命周期转换 |
 | [排序与事件](contracts/events-ordering.zh.md) | `pkg/ordered`、`pkg/event` | 优先级分组、类型匹配、同步投递和取消 |
 | [环境](contracts/environment.zh.md) | `pkg/environment` | 不可变值、属性解析、Profile、快照发布和类型化绑定 |
@@ -33,5 +34,6 @@ flowchart TB
 [代码生成包](contracts/codegen.zh.md)处理导入、产物、诊断、模板和分阶段文件输出。
 这些可执行辅助功能可以独立于运行时契约组合使用。
 
-根模块仅依赖标准库，独立版本的 `gosr/tools` 模块提供带外部依赖的包加载和注解适配器。
+根模块仅依赖标准库，独立版本的 `gosr/tools` 模块提供带外部依赖的包加载和源码 Schema 编译。
+文件内导入、自定义 Schema 和依赖保留见[注释注解指南](contracts/annotations.zh.md)。
 模块边界及兼容性约束见[架构与兼容性](architecture.zh.md)。

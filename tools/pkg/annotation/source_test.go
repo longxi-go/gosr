@@ -1,0 +1,79 @@
+// Copyright © 2026-present the longxi-go/gosr authors. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     https://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package annotation_test
+
+import (
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/longxi-go/gosr/tools/pkg/annotation"
+)
+
+func sourceFixture(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	root, err := filepath.Abs("../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	write := func(name, content string) {
+		t.Helper()
+		path := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("go.mod", "module example.com/source\n\ngo 1.27.0\n\nrequire github.com/longxi-go/gosr v0.1.2\nreplace github.com/longxi-go/gosr => "+root+"\n")
+	fixture, err := os.ReadFile("testdata/source/defs.go.tmpl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	write("defs/defs.go", string(fixture))
+	write("app.go", "package app\n")
+	t.Setenv("GOWORK", "off")
+	return dir
+}
+
+func parseSource(t *testing.T, compiler *annotation.SourceCompiler, dir, source string) (*annotation.SourceFile, *ast.CommentGroup) {
+	t.Helper()
+	fs := token.NewFileSet()
+	input, err := parser.ParseFile(fs, filepath.Join(dir, "app.go"), source, parser.ParseComments)
+	if err != nil {
+		t.Fatal(err)
+	}
+	file, err := compiler.File(fs, input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	declaration := input.Decls[len(input.Decls)-1].(*ast.GenDecl)
+	return file, declaration.Doc
+}
+
+func writeTestFile(t *testing.T, path, content string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -1,37 +1,91 @@
-# Generator tooling adapters
+# Generator tooling
 
 [English](README.md) | [简体中文](README.zh_CN.md)
 
-The module `github.com/longxi-go/gosr/tools` provides optional package-loading and
-annotation adapters for Go tools. It has its own module path and version, keeping
-x/tools and controller-tools dependencies separate from the root module's
-standard-library-only contracts and helpers.
+The module `github.com/longxi-go/gosr/tools` provides optional package loading and
+source-annotation compilation for Go generators. Its own module path and version
+keep compiler dependencies separate from the root module's standard-library-only
+contracts and helpers. Declare both modules when a generator uses both; selecting
+the root module in a workspace does not select this nested module.
 
 | Package | Provides | Caller controls |
 | --- | --- | --- |
 | `pkg/packageload` | go/packages loading with copied configuration and overlays; deterministic diagnostics | Roots, loading mode, flags, environment, module policy and isolation |
-| `pkg/annotation` | controller-tools marker parsing with source positions | Schemas, placement, repetition and domain validation |
+| `pkg/annotation` | Source-defined Go schemas; canonical typed usages with presence, defaults and source positions | Source selection, additional builtin catalogs, AST traversal, semantic targets, domain checks and output ownership |
 
 `packageload.Load` accepts explicit roots. Nil config uses go/packages defaults.
 Discovery may accept incomplete types; call `Errors` when correctness requires
 validated packages. A context or overlay does not isolate filesystem access or
 module downloads.
 
-Annotation parsing uses supplied line-comment doc groups. The prefix must start
-with `+` and contain no whitespace; `+` alone selects all markers. Each definition's
-`Sample` must carry a type; use `struct{}{}` for a no-argument marker. A type's own
-doc group overrides its declaration's doc group. Grouped-declaration fallback is
-per selected type. These adapters do not define a domain annotation language or
-a compiler pipeline.
+## Source annotation compiler
 
-Integer conversion follows controller-tools. For bounded numeric fields, use a
-wide integer or string sample and validate the range before narrowing the value.
+Create one compiler per generator invocation with
+`annotation.NewSourceCompiler(ctx, options)`; do not use it concurrently.
+`SourceOptions` accepts `Dir`, `Env`, `BuildFlags`, `Overlay`, additional `Builtins`
+and explicitly rejected prefixes. Standard catalogs register Gosr's `annotation`,
+`ioc`, `props` and `http` definitions. Explicit builtin aliases such as `Request`
+and `Get` resolve to `RequestMapping` and `GetMapping`; both spellings share
+attribute, target and duplicate validation. Frameworks add namespace/name bindings through
+`Builtins`; several definition packages may share a namespace. Conflicting bindings
+are rejected. File-local
+`+annotation:import:alias=audit,path="example.com/project/audit"` adds an explicit
+schema package reference; `+at:audit.Audited` applies its named struct schema.
+Builtin shorthand, explicit aliases and full references share canonical identity
+and duplicate validation. An explicit reference needs no builtin registration;
+unknown short names do not trigger package searches.
 
-See [code-generation mechanisms](../docs/design/docs/contracts/codegen.md) for
-API guarantees and integration boundaries. Executable examples are included in
-each package's `example_test.go`.
+Call `File(fset, astFile)` once for a source file, then `Parse(docGroup, target)`
+for its declarations. Targets are semantic sites: struct, interface, function,
+method or field. `TypeComments` selects a type's own doc comment before its
+outer declaration's comment. The consumer owns traversal, orphan-comment checks
+and domain-specific placement rules.
 
-See [contributing](../docs/design/docs/development.md) for repository setup and
-source checks.
+The compiler validates schemas, attributes, targets, canonical duplicate uses,
+static defaults and numeric representation bounds. Supplied false, zero and
+empty values remain distinct from omitted and defaulted values. Known schemas
+from other domains receive the same shared validation. `Parse` checks the semantic
+validity of type references, including those on schemas from other domains. `ResolveType`
+independently resolves them using the consumer's checked Go package identities
+for assignability and interface checks. Supplied expressions keep their source
+spelling; defaults resolve in the schema declaration's scope and use canonical
+package paths, including inside composites. String attributes do not participate
+in type resolution.
 
-Module release procedures are documented in the [maintainer guide](../docs/maintainers/releases.md).
+Definition source is selected through the invocation's module, workspace, vendor
+and overlay configuration without running package initialization. For first
+generation, type errors in function bodies and package-level `var` declarations
+of directly referenced schema packages defer to the consumer's final Go checker.
+Imports, type declarations (including aliases and constraints) and constants must
+still check successfully; syntax errors are fatal. Consumers must validate the
+complete application overlay, including its bodies and variables, before accepting
+generated output. Loading is not a filesystem or network sandbox; ordinary Go
+loading may populate download and build caches.
+
+## Dependency inputs and freshness
+
+`Dependencies()` returns detached consulted source in deterministic path order.
+`SourceSnapshots()` records portable file digests; `VerifySources()` checks them
+against the current source selection. Inputs include declarations read from
+generated files while resolving schemas and type references.
+
+`DependencySourceFor(DependencyOptions{PackageName, PackagePath})` emits
+`zz_annotations.import.gen.go`, named by `DependencyFileName`, with self-imports
+excluded and the `annotation_dependencies` build tag. `DependencyGenerator`
+defines its canonical leading notice. Each generator parses the complete
+annotation set for the selected package, producing one shared import file across
+domains. `DependencySource(packageName)` is the form without owner exclusion.
+
+These methods return bytes; they do not write files or edit `go.mod`. Persist the
+input in the owning module through the generator's output policy so `go mod tidy`
+retains comment-only dependencies. Normal builds exclude the tagged file. The tag
+is for dependency retention; explicitly building with it can create import cycles
+when schema packages import application packages. Do not write generated inputs
+into module caches, vendor trees or dependency checkouts.
+
+The [source annotation guide](../docs/design/docs/contracts/annotations.md)
+defines schemas, syntax, presence and ownership. See
+[code-generation mechanisms](../docs/design/docs/contracts/codegen.md) for output
+and validation boundaries, [contributing](../docs/design/docs/development.md) for
+source checks, and the [maintainer guide](../docs/maintainers/releases.md) for
+module release procedures. Each package includes executable examples.

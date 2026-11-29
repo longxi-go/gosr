@@ -23,6 +23,7 @@ flowchart TB
 
 | Area | Public package | Specification |
 | --- | --- | --- |
+| Source annotations | `pkg/annotation`, `pkg/annotation/{meta,ioc,props,http}` | [Schemas, canonical usages, presence and source compilation](docs/design/docs/contracts/annotations.md) |
 | IoC | `pkg/ioc` | [Definitions, lookup, registration, scopes and errors](docs/design/docs/contracts/ioc-contracts.md) |
 | Lifecycle | `pkg/lifecycle` | [Independent Init, Start, Stop and Destroy capabilities](docs/design/docs/contracts/ioc-contracts.md) |
 | Ordering | `pkg/ordered` | [Precedence groups and ordering rules](docs/design/docs/contracts/events-ordering.md) |
@@ -32,7 +33,8 @@ flowchart TB
 Optional [pipeline](docs/design/docs/contracts/pipeline.md) and
 [code-generation helpers](docs/design/docs/contracts/codegen.md) provide executable
 support for tools. The separately versioned [tools module](tools/README.md) adapts
-package loading and annotation parsing. Adopting a contract does not require these helpers.
+package loading and source-schema compilation. Adopting a runtime contract does
+not require these helpers.
 
 ## Use a contract
 
@@ -61,6 +63,22 @@ The [quick start](docs/design/docs/quick-start.md) demonstrates ordering and typ
 event publication through the public interfaces.
 [Architecture and compatibility](docs/design/docs/architecture.md) describe
 implementation responsibilities, helper guarantees and generated-ABI boundaries.
+
+## Source-defined annotations
+
+Portable annotation schemas are Go structs with explicit meta annotations. The
+source compiler resolves comments such as `+at:ioc:Component` and
+`+at:props:ConfigurationProperties:prefix="service"` into canonical typed usages.
+It preserves supplied, defaulted and absent values independently of Go zero values.
+Framework builtins support namespace/name shorthand, file-local aliases and full
+package/type references with the same identity. Custom schemas use explicit
+`+annotation:import` bindings or full references. `pkg/annotation/http` declares
+portable Controller and request-mapping schemas in the `http` namespace.
+`+at:http:Request` and `+at:http:Get` abbreviate `RequestMapping` and `GetMapping`;
+full names remain valid. HTTP processing and backend integration belong to
+consumers. See the
+[source annotation guide](docs/design/docs/contracts/annotations.md) for schema
+definitions, target rules, type references and generator integration.
 
 ## Documentation and contribution
 

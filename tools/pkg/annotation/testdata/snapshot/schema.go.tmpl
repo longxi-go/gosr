@@ -1,0 +1,9 @@
+// +annotation:import:alias=meta,path="github.com/longxi-go/gosr/pkg/annotation/meta"
+package defs
+
+// +at:annotation:meta.Definition
+// +at:annotation:meta.Target={struct}
+type Mark struct {
+	// +at:annotation:meta.Attribute:name=value
+	Value Scalar
+}

@@ -15,30 +15,51 @@
 package annotation_test
 
 import (
+	"context"
 	"fmt"
-	"go/ast"
+	"go/parser"
+	"go/token"
+	"path/filepath"
+	"runtime"
 
+	core "github.com/longxi-go/gosr/pkg/annotation"
 	"github.com/longxi-go/gosr/tools/pkg/annotation"
-	"sigs.k8s.io/controller-tools/pkg/markers"
 )
 
-func Example() {
-	registry, err := annotation.New("+demo:", []annotation.Definition{
-		{
-			Name:   "demo:name",
-			Target: markers.DescribesType,
-			Sample: "",
-		},
+func ExampleSourceCompiler() {
+	compiler, err := annotation.NewSourceCompiler(context.Background(), annotation.SourceOptions{
+		Dir: exampleSourceModule(),
 	})
 	if err != nil {
 		panic(err)
 	}
-	values, err := registry.Parse(nil, &ast.CommentGroup{
-		List: []*ast.Comment{
-			{
-				Text: "// +demo:name=service",
-			},
-		},
-	}, markers.DescribesType)
-	fmt.Println(values[0].Name, values[0].Value, err) // Output: demo:name service <nil>
+	fs := token.NewFileSet()
+	syntax, err := parser.ParseFile(fs, "configuration.go", `package application
+// +at:props:ConfigurationProperties:prefix=""
+type Configuration struct{}`, parser.ParseComments)
+	if err != nil {
+		panic(err)
+	}
+	file, err := compiler.File(fs, syntax)
+	if err != nil {
+		panic(err)
+	}
+	usages, err := file.Parse(syntax.Comments[0], core.StructTarget)
+	if err != nil {
+		panic(err)
+	}
+	prefix := usages[0].Attributes[0]
+	scalar, _ := prefix.Value.Scalar()
+	fmt.Println(usages[0].Definition.Name, prefix.Present, scalar == "")
+	// Output: ConfigurationProperties true true
+}
+
+// The executable repository example explicitly selects the module containing
+// these schemas. A generator supplies the application's selected module instead.
+func exampleSourceModule() string {
+	_, filename, _, ok := runtime.Caller(0)
+	if !ok {
+		panic("cannot locate source schema example")
+	}
+	return filepath.Clean(filepath.Join(filepath.Dir(filename), "../../.."))
 }
