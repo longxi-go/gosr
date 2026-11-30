@@ -14,14 +14,29 @@ the root module in a workspace does not select this nested module.
 | `pkg/annotation` | Source-defined Go schemas; canonical typed usages with presence, defaults and source positions | Source selection, additional builtin catalogs, AST traversal, semantic targets, domain checks and output ownership |
 
 `packageload.Load` accepts explicit roots. Nil config uses go/packages defaults.
-Discovery may accept incomplete types; call `Errors` when correctness requires
-validated packages. A context or overlay does not isolate filesystem access or
-module downloads.
+`MetadataMode` discovers package identities and files without type checking.
+`RootSyntaxMode` checks syntax and types for explicitly requested roots, resolving
+ordinary imports through Go export data. Dependencies without usable exports may
+require source loading. Discovery may accept incomplete types; call `Errors` when
+correctness requires validated packages. A context or overlay does not isolate filesystem access or
+module downloads. For root type loads on Unix, overlays of readable, single-link
+regular files with canonical absolute paths use a private native Go `-overlay`
+manifest. The root parser reads the same replacement bytes. File aliases, new or
+unreadable files, other platforms, external package drivers, `file=` queries and
+existing overlay flags retain the standard go/packages overlay path.
+Temporary overlay files are removed when loading returns.
 
 ## Source annotation compiler
 
 Create one compiler per generator invocation with
 `annotation.NewSourceCompiler(ctx, options)`; do not use it concurrently.
+Use `compiler.Scope()` for each generated package to keep dependency imports and
+source fingerprints independent while sharing package and Schema analysis.
+`SourceOptions.Packages` can borrow an already checked graph from the same build
+selection, including syntax, types, type information and sizes. Partial nodes
+supply import names only. Neither cached packages nor ordinary imports alone
+become annotation dependencies.
+
 `SourceOptions` accepts `Dir`, `Env`, `BuildFlags`, `Overlay`, additional `Builtins`
 and explicitly rejected prefixes. Standard catalogs register Gosr's `annotation`,
 `ioc`, `props` and `http` definitions. Explicit builtin aliases such as `Request`
@@ -53,7 +68,11 @@ package paths, including inside composites. String attributes do not participate
 in type resolution.
 
 Definition source is selected through the invocation's module, workspace, vendor
-and overlay configuration without running package initialization. For first
+and overlay configuration without running package initialization. The compiler
+checks referenced schema packages and loads consulted type, alias and constant
+declarations on demand. It does not request the full dependency syntax graph.
+Configuration slices and overlay bytes are copied when the compiler is created;
+create a new compiler when the source selection changes. For first
 generation, type errors in function bodies and package-level `var` declarations
 of directly referenced schema packages defer to the consumer's final Go checker.
 Imports, type declarations (including aliases and constraints) and constants must

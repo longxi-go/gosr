@@ -19,8 +19,12 @@
 // Source usages retain typed literals, presence, origin and semantic targets.
 //
 // A SourceCompiler belongs to one sequential generator invocation. File contexts
-// keep annotation imports file-local. Builtin catalogs bind namespace/name pairs
-// and explicit spelling aliases to canonical identities;
+// keep annotation imports file-local. Scope creates per-package input inventories
+// sharing that invocation's checked package and Schema cache. SourceOptions.Packages
+// may supply an already checked graph from the exact same build selection; neither
+// cache population nor an ordinary Go import alone retains annotation dependencies.
+// Cached Schemas replay their own consulted inputs into every consuming scope.
+// Builtin catalogs bind namespace/name pairs and explicit spelling aliases to canonical identities;
 // explicit references never fall back to scanning other packages. Schema loading
 // uses the caller's module/workspace/vendor/overlay selection without executing
 // application initialization or rewriting module metadata and dependency source.

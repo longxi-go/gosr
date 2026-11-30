@@ -312,6 +312,28 @@ declaration. `TypeComments` prefers a type's own doc group, otherwise its enclos
 declaration's doc group. Generators own declaration traversal, orphan-comment
 checks and domain-specific placement checks.
 
+Use `compiler.Scope()` per generated package to share checked package and Schema
+analysis while keeping dependency imports and source fingerprints independent.
+`SourceOptions.Packages` may borrow syntax, types, type information and sizes
+from a graph loaded with the same source selection. Partial nodes provide import
+names only. Cache membership does not itself retain an annotation dependency;
+each scope records the inputs consulted by its own usages.
+
+```mermaid
+flowchart LR
+    R[Selected roots] --> T[Root syntax and types]
+    E[Dependency export data] --> T
+    U[Explicit annotation references] --> S[Schema source]
+    S --> D[Consulted declarations]
+    T --> C[Invocation cache]
+    D --> C
+    C --> P[Per-package input inventories]
+```
+
+Schema packages and consulted type, alias and constant declarations load on demand;
+ordinary imports do not require a full source graph. The compiler copies configuration
+slices and overlay bytes on construction. Reuse scopes only within that source selection.
+
 Source selection follows the invocation's `Dir`, `Env`, `BuildFlags` and
 `Overlay`, including module, workspace and explicit vendor selection. Referenced
 schema packages are loaded independently of a complete application build, so

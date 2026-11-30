@@ -15,6 +15,10 @@
 // Package packageload adapts x/tools package loading with copied configuration
 // inputs and deterministic structured diagnostics. Generators retain discovery
 // modes, root selection, module isolation, environment and vendor/download
-// policies. This package lives in a separate module to keep gosr contracts
-// independent of tool dependencies.
+// policies. MetadataMode supports discovery without type checking; RootSyntaxMode
+// requests syntax and types for selected roots without requesting all dependency
+// syntax. On Unix, readable single-link files with canonical absolute paths may
+// use a temporary native Go overlay. Aliased paths and other unsupported selections
+// retain go/packages overlay behavior. This package lives in a separate module
+// to keep gosr contracts independent of tool dependencies.
 package packageload

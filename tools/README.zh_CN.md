@@ -12,12 +12,22 @@
 | `pkg/annotation` | 从 Go 结构体读取 Schema；解析属性类型、填写状态、默认值及源码位置，以包路径和类型名标识注解 | 源码选择、附加内置目录、AST 遍历、目标位置、领域检查及输出所有权 |
 
 `packageload.Load` 接收显式入口，nil 配置采用 go/packages 默认值。
+`MetadataMode` 只发现包身份和文件，不执行类型检查。`RootSyntaxMode` 检查显式入口包的
+语法和类型，通过 Go 导出数据解析普通导入；缺少可用导出数据时仍可能加载依赖源码。
 发现阶段可以接受不完整类型；需要确认包是否存在错误时须调用 `Errors`。
-传入 context 或 overlay 不会隔离文件系统访问或模块下载。
+传入 context 或 overlay 不会隔离文件系统访问或模块下载。在 Unix 上，若入口类型加载的 overlay
+使用规范化的绝对路径，且仅替换可读、链接数为一的普通文件，原生 Go 驱动通过临时
+`-overlay` 清单构建，入口解析器读取相同替换内容。文件别名、新增或不可读文件、其他平台、
+外部包驱动、`file=` 查询或已有 overlay 标志仍采用 go/packages 原有路径。
+临时 overlay 文件在加载返回时清理。
 
 ## 注释注解编译器
 
 每次生成通过 `annotation.NewSourceCompiler(ctx, options)` 创建一个编译器实例，不得并发使用。
+对每个生成包调用 `compiler.Scope()`，在共享包与 Schema 分析缓存的同时，分别记录依赖导入和源码指纹。
+`SourceOptions.Packages` 可复用同一构建选择下已检查的包图，包含语法树、类型、类型信息和类型大小；
+信息不完整的节点仅提供导入包名。缓存中的包及普通 Go 导入不会自动成为注解依赖。
+
 `SourceOptions` 接收 `Dir`、`Env`、`BuildFlags`、`Overlay`、附加的 `Builtins` 及显式拒绝的前缀。
 标准目录注册 Gosr 的 `annotation`、`ioc`、`props`、`http` 定义。`Request`、`Get`
 等显式简写分别指向 `RequestMapping`、`GetMapping`，共用属性、目标和重复校验。
@@ -42,6 +52,8 @@
 包括复合类型内部的引用。字符串属性不参与类型解析。
 
 定义源码按调用的模块、工作区、vendor 和 overlay 配置选择，不执行包初始化。
+编译器检查引用的 Schema 包，按需加载所读取的类型、别名和常量声明，不请求完整依赖语法图。
+构造编译器时复制配置切片和 overlay 字节；源码选择变化后须创建新实例。
 为支持首次生成，直接引用的 Schema 包中函数体和包级 `var` 声明的类型错误交由使用方
 最终的 Go 检查器处理。导入、类型声明（包括别名和约束）及常量仍须通过检查，语法错误会导致失败。
 使用方在接受生成输出前必须验证完整应用 overlay，包括函数体和变量声明。

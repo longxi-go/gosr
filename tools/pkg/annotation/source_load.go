@@ -17,6 +17,7 @@ package annotation
 import (
 	"fmt"
 
+	"github.com/longxi-go/gosr/tools/pkg/packageload"
 	"golang.org/x/tools/go/packages"
 )
 
@@ -28,28 +29,42 @@ const (
 	unresolvedImportPackageFormat = "cannot resolve Go import package name for %s"
 )
 
-const schemaLoadMode = packages.NeedName | packages.NeedFiles |
-	packages.NeedCompiledGoFiles | packages.NeedSyntax | packages.NeedTypes |
-	packages.NeedTypesInfo | packages.NeedImports | packages.NeedDeps |
-	packages.NeedModule | packages.NeedTypesSizes
+const schemaLoadMode = packageload.RootSyntaxMode
 
 func (c *SourceCompiler) load(path string) (*packages.Package, error) {
-	if loaded := c.packages[path]; loaded != nil {
-		return loaded, nil
-	}
-	config := c.packageConfig(schemaLoadMode)
-	loaded, err := packages.Load(config, path)
+	pkg, err := c.checkedPackage(path)
 	if err != nil {
-		return nil, fmt.Errorf(packageLoadErrorFormat, path, err)
+		return nil, err
 	}
-	if len(loaded) != 1 {
-		return nil, fmt.Errorf(packageCountFormat, path, len(loaded))
+	c.references[path] = true
+	if err := c.recordPackage(pkg); err != nil {
+		return nil, err
 	}
-	pkg := loaded[0]
+	return pkg, nil
+}
+
+// checkedPackage resolves source without retaining a direct annotation import.
+// Consulted transitive declarations contribute fingerprints through their caller.
+func (c *SourceCompiler) checkedPackage(path string) (*packages.Package, error) {
+	if err := c.ctx.Err(); err != nil {
+		return nil, err
+	}
+	pkg := c.cache.packages[path]
+	if pkg == nil {
+		loaded, err := packageload.Load(c.packageConfig(schemaLoadMode), path)
+		if err != nil {
+			return nil, fmt.Errorf(packageLoadErrorFormat, path, err)
+		}
+		if len(loaded) != 1 {
+			return nil, fmt.Errorf(packageCountFormat, path, len(loaded))
+		}
+		pkg = loaded[0]
+		c.cache.remember(loaded)
+	}
 	var loadError error
-	packages.Visit(loaded, nil, func(p *packages.Package) {
+	packages.Visit([]*packages.Package{pkg}, nil, func(p *packages.Package) {
 		for _, problem := range p.Errors {
-			if p == pkg && problem.Kind == packages.TypeError && applicationDiagnostic(pkg, problem.Pos) {
+			if p == pkg && ignorableApplicationDiagnostic(pkg, problem) {
 				continue
 			}
 			if loadError == nil {
@@ -63,25 +78,23 @@ func (c *SourceCompiler) load(path string) (*packages.Package, error) {
 	if pkg.Types == nil {
 		return nil, fmt.Errorf(missingPackageTypesFormat, path)
 	}
-	c.packages[path] = pkg
-	c.references[path] = true
-	if err := c.recordPackage(pkg); err != nil {
-		return nil, err
-	}
 	return pkg, nil
 }
 
 func (c *SourceCompiler) packageName(path string) (string, error) {
-	if name := c.names[path]; name != "" {
+	if err := c.ctx.Err(); err != nil {
+		return "", err
+	}
+	if name := c.cache.names[path]; name != "" {
 		return name, nil
 	}
-	packages, err := packages.Load(c.packageConfig(packages.NeedName), path)
+	packages, err := packageload.Load(c.packageConfig(packages.NeedName), path)
 	if err != nil {
 		return "", err
 	}
 	if len(packages) != 1 || packages[0].Name == "" {
 		return "", fmt.Errorf(unresolvedImportPackageFormat, path)
 	}
-	c.names[path] = packages[0].Name
+	c.cache.names[path] = packages[0].Name
 	return packages[0].Name, nil
 }

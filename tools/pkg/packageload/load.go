@@ -15,6 +15,7 @@
 package packageload
 
 import (
+	"errors"
 	"slices"
 
 	"golang.org/x/tools/go/packages"
@@ -24,7 +25,7 @@ import (
 // config uses go/packages defaults. It does not reject package diagnostics;
 // discovery may intentionally load incomplete first-generation source. Call
 // Errors when type correctness is required.
-func Load(config *packages.Config, patterns ...string) ([]*packages.Package, error) {
+func Load(config *packages.Config, patterns ...string) (loaded []*packages.Package, resultErr error) {
 	var snapshot *packages.Config
 	if config != nil {
 		copy := *config
@@ -37,6 +38,15 @@ func Load(config *packages.Config, patterns ...string) ([]*packages.Package, err
 		if err := snapshot.Context.Err(); err != nil {
 			return nil, err
 		}
+	}
+	if snapshot != nil {
+		cleanup, err := prepareRootOverlay(snapshot, patterns)
+		if err != nil {
+			return nil, err
+		}
+		defer func() {
+			resultErr = errors.Join(resultErr, cleanup())
+		}()
 	}
 	return packages.Load(snapshot, patterns...)
 }

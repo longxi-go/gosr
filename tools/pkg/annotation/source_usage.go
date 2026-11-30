@@ -39,6 +39,9 @@ const (
 // Consumers interpret only their canonical definition identities after this
 // shared validation, rather than configuring parser visibility by processor.
 func (f *SourceFile) Parse(group *ast.CommentGroup, target core.Target) ([]core.Usage, error) {
+	if err := f.compiler.ctx.Err(); err != nil {
+		return nil, err
+	}
 	var result []core.Usage
 	if group == nil {
 		return result, nil

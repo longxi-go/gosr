@@ -15,9 +15,11 @@
 package annotation
 
 import (
+	"bytes"
 	"context"
 	"go/ast"
 	"go/token"
+	"slices"
 	"sort"
 
 	core "github.com/longxi-go/gosr/pkg/annotation"
@@ -41,6 +43,10 @@ type SourceOptions struct {
 	Overlay          map[string][]byte
 	Builtins         []core.Builtin
 	RejectedPrefixes []string
+	// Packages may borrow a checked graph from this invocation's exact source
+	// selection. Include syntax, types, type info and sizes; partial nodes only
+	// supply import names. The compiler never mutates borrowed packages.
+	Packages []*packages.Package
 }
 
 // Dependency records source bytes used to compile schemas or resolve their type
@@ -53,15 +59,14 @@ type Dependency struct {
 
 // SourceCompiler loads explicitly referenced schemas before generated methods
 // exist. Create one compiler per generator invocation; it is not safe for
-// concurrent use.
+// concurrent use. Scope separates package provenance while retaining the same
+// invocation's checked package and schema cache.
 type SourceCompiler struct {
 	options      SourceOptions
 	builtins     builtinRegistry
-	packages     map[string]*packages.Package
-	schemas      map[core.Identity]*sourceSchema
+	cache        *sourceCache
 	dependencies map[string]Dependency
 	references   map[string]bool
-	names        map[string]string
 	ctx          context.Context
 }
 
@@ -75,15 +80,23 @@ func NewSourceCompiler(ctx context.Context, options SourceOptions) (*SourceCompi
 	if err != nil {
 		return nil, err
 	}
+	cache := newSourceCache(options.Packages)
+	options.Env = slices.Clone(options.Env)
+	options.BuildFlags = slices.Clone(options.BuildFlags)
+	options.RejectedPrefixes = slices.Clone(options.RejectedPrefixes)
+	overlay := make(map[string][]byte, len(options.Overlay))
+	for path, source := range options.Overlay {
+		overlay[path] = bytes.Clone(source)
+	}
+	options.Overlay = overlay
 	options.Builtins = nil
+	options.Packages = nil
 	return &SourceCompiler{
 		options:      options,
 		builtins:     builtins,
-		packages:     make(map[string]*packages.Package),
-		schemas:      make(map[core.Identity]*sourceSchema),
+		cache:        cache,
 		dependencies: make(map[string]Dependency),
 		references:   make(map[string]bool),
-		names:        make(map[string]string),
 		ctx:          ctx,
 	}, nil
 }

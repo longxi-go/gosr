@@ -19,20 +19,12 @@ import (
 	"go/parser"
 	"go/token"
 	"go/types"
-	"os"
 	"path/filepath"
 	"strings"
 
 	core "github.com/longxi-go/gosr/pkg/annotation"
 	"golang.org/x/tools/go/packages"
 )
-
-func (c *SourceCompiler) sourceContent(filename string) ([]byte, error) {
-	if content, ok := c.options.Overlay[filename]; ok {
-		return content, nil
-	}
-	return os.ReadFile(filename)
-}
 
 func (c *SourceCompiler) recordSource(path, filename string, content []byte, explicit bool) error {
 	if filepath.Base(filename) == DependencyFileName {
@@ -131,7 +123,10 @@ func (c *SourceCompiler) recordObjectDependencies(object types.Object, seen *dep
 	if object == nil || object.Pkg() == nil {
 		return nil
 	}
-	pkg := c.loadedSourcePackage(object.Pkg())
+	pkg, err := c.loadedSourcePackage(object.Pkg())
+	if err != nil {
+		return err
+	}
 	if pkg == nil {
 		return nil
 	}
@@ -184,22 +179,6 @@ func (c *SourceCompiler) recordObjectDependencies(object types.Object, seen *dep
 	return nil
 }
 
-func sourcePackage(pkg *packages.Package, path string, seen map[string]bool) *packages.Package {
-	if pkg.PkgPath == path {
-		return pkg
-	}
-	if seen[pkg.ID] {
-		return nil
-	}
-	seen[pkg.ID] = true
-	for _, imported := range pkg.Imports {
-		if found := sourcePackage(imported, path, seen); found != nil {
-			return found
-		}
-	}
-	return nil
-}
-
 // A generated input declaration is semantically consulted even when neighboring
 // generated application outputs are excluded to prevent recursive fingerprints.
 func (c *SourceCompiler) recordDeclaration(pkg *packages.Package, object types.Object) error {
@@ -214,15 +193,12 @@ func (c *SourceCompiler) recordDeclaration(pkg *packages.Package, object types.O
 	return c.recordSource(pkg.PkgPath, filename, content, true)
 }
 
-func (c *SourceCompiler) loadedSourcePackage(owner *types.Package) *packages.Package {
-	var selected *packages.Package
-	for _, root := range c.packages {
-		if pkg := sourcePackage(root, owner.Path(), make(map[string]bool)); pkg != nil {
-			if pkg.Types == owner {
-				return pkg
-			}
-			selected = pkg
-		}
+func (c *SourceCompiler) loadedSourcePackage(owner *types.Package) (*packages.Package, error) {
+	if pkg := c.cache.universes[owner]; pkg != nil {
+		return pkg, nil
 	}
-	return selected
+	if pkg := c.cache.packages[owner.Path()]; pkg != nil {
+		return pkg, nil
+	}
+	return c.checkedPackage(owner.Path())
 }

@@ -40,7 +40,8 @@ type Configuration struct{}`, parser.ParseComments)
 	if err != nil {
 		panic(err)
 	}
-	file, err := compiler.File(fs, syntax)
+	scope := compiler.Scope()
+	file, err := scope.File(fs, syntax)
 	if err != nil {
 		panic(err)
 	}

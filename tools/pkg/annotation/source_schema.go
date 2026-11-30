@@ -37,9 +37,29 @@ type sourceSchema struct {
 }
 
 func (c *SourceCompiler) schema(identity core.Identity) (*sourceSchema, error) {
-	if schema := c.schemas[identity]; schema != nil {
-		return schema, nil
+	if err := c.ctx.Err(); err != nil {
+		return nil, err
 	}
+	if entry, ok := c.cache.schemas[identity]; ok {
+		return c.useSchema(entry), nil
+	}
+	// Compile in a clean scope so a cache hit replays only this definition's
+	// provenance, independently of earlier annotations in its first consumer.
+	input := c.Scope()
+	schema, err := input.compileSourceSchema(identity)
+	if err != nil {
+		return nil, err
+	}
+	entry := cachedSchema{
+		schema:       schema,
+		dependencies: input.dependencies,
+		references:   input.references,
+	}
+	c.cache.schemas[identity] = entry
+	return c.useSchema(entry), nil
+}
+
+func (c *SourceCompiler) compileSourceSchema(identity core.Identity) (*sourceSchema, error) {
 	pkg, err := c.load(identity.PackagePath)
 	if err != nil {
 		return nil, err
@@ -67,7 +87,6 @@ func (c *SourceCompiler) schema(identity core.Identity) (*sourceSchema, error) {
 				if err := schema.definition.Validate(); err != nil {
 					return nil, source.problem(ts.Pos(), err.Error())
 				}
-				c.schemas[identity] = schema
 				return schema, nil
 			}
 		}

@@ -17,13 +17,20 @@ package annotation
 import (
 	"go/ast"
 	"go/token"
+	"path/filepath"
 	"strconv"
 	"strings"
 
 	"golang.org/x/tools/go/packages"
 )
 
-const sourcePositionSeparator = ":"
+const (
+	sourcePositionSeparator    = ":"
+	compilerSummaryPrefix      = "# "
+	diagnosticLineSeparator    = "\n"
+	diagnosticMessageSeparator = ": "
+	diagnosticDetailIndent     = "\t"
+)
 
 // applicationDiagnostic defers application function bodies and variable
 // declarations to the consumer bootstrap checker. Schema imports, all type
@@ -69,10 +76,60 @@ func applicationDiagnostic(pkg *packages.Package, position string) bool {
 			start, end := pkg.Fset.Position(region.Pos()), pkg.Fset.Position(region.End())
 			afterStart := line > start.Line || line == start.Line && column >= start.Column
 			beforeEnd := line < end.Line || line == end.Line && column < end.Column
-			if start.Filename == filename && afterStart && beforeEnd {
+			if samePackageFile(pkg, start.Filename, filename) && afterStart && beforeEnd {
 				return true
 			}
 		}
 	}
 	return false
+}
+
+func samePackageFile(pkg *packages.Package, actual, reported string) bool {
+	if filepath.Clean(actual) == filepath.Clean(reported) {
+		return true
+	}
+	if filepath.IsAbs(reported) {
+		return false
+	}
+	for _, source := range pkg.GoFiles {
+		candidate := filepath.Join(filepath.Dir(source), reported)
+		if filepath.Clean(actual) == filepath.Clean(candidate) {
+			return true
+		}
+	}
+	return false
+}
+
+// go list -export can report the same failed root compilation as one ListError
+// before go/types supplies positioned errors. Only defer its compiler summary
+// when every diagnostic is inside an application region deferred by the schema
+// loader; unrelated driver, import, syntax and declaration failures remain fatal.
+func ignorableApplicationDiagnostic(pkg *packages.Package, problem packages.Error) bool {
+	if problem.Kind == packages.TypeError {
+		return applicationDiagnostic(pkg, problem.Pos)
+	}
+	if problem.Kind != packages.ListError || problem.Pos != "" {
+		return false
+	}
+	summary, ok := strings.CutPrefix(problem.Msg, compilerSummaryPrefix+pkg.PkgPath+diagnosticLineSeparator)
+	if !ok {
+		return false
+	}
+	found := false
+	for line := range strings.SplitSeq(summary, diagnosticLineSeparator) {
+		if line == "" {
+			continue
+		}
+		// The Go compiler indents continuation details (for example have/want)
+		// beneath their positioned diagnostic. They cannot introduce a new error.
+		if found && strings.HasPrefix(line, diagnosticDetailIndent) {
+			continue
+		}
+		position, _, ok := strings.Cut(line, diagnosticMessageSeparator)
+		if !ok || !applicationDiagnostic(pkg, position) {
+			return false
+		}
+		found = true
+	}
+	return found
 }

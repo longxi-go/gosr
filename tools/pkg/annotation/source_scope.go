@@ -23,6 +23,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/longxi-go/gosr/tools/pkg/packageload"
 	"golang.org/x/tools/go/packages"
 )
 
@@ -40,9 +41,13 @@ func (f *SourceFile) siblingType(name string) (bool, error) {
 	if filename == "" {
 		return false, nil
 	}
+	if pkg := f.compiler.cache.directories[filepath.Dir(filename)]; pkg != nil {
+		_, exists := pkg.Types.Scope().Lookup(name).(*types.TypeName)
+		return exists, nil
+	}
 	config := f.compiler.packageConfig(packages.NeedName | packages.NeedFiles)
 	config.Dir = filepath.Dir(filename)
-	loaded, err := packages.Load(config, currentPackagePattern)
+	loaded, err := packageload.Load(config, currentPackagePattern)
 	if err != nil {
 		return false, err
 	}
@@ -80,9 +85,12 @@ func (f *SourceFile) localTypePackage() (*types.Package, error) {
 		return nil, errors.New(missingTypePositionMessage)
 	}
 	directory := filepath.Dir(f.fset.Position(f.ast.Pos()).Filename)
+	if pkg := f.compiler.cache.directories[directory]; pkg != nil {
+		return pkg.Types, nil
+	}
 	config := f.compiler.packageConfig(packages.NeedName)
 	config.Dir = directory
-	loaded, err := packages.Load(config, currentPackagePattern)
+	loaded, err := packageload.Load(config, currentPackagePattern)
 	if err != nil {
 		return nil, err
 	}

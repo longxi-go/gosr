@@ -23,6 +23,7 @@ import (
 	"path/filepath"
 	"sort"
 
+	"github.com/longxi-go/gosr/tools/pkg/packageload"
 	"golang.org/x/tools/go/packages"
 )
 
@@ -79,7 +80,7 @@ func (c *SourceCompiler) VerifySources(expected []SourceSnapshot) error {
 		return err
 	}
 	for _, snapshot := range expected {
-		loaded, err := packages.Load(verifier.packageConfig(packages.NeedName|packages.NeedFiles), snapshot.PackagePath)
+		loaded, err := packageload.Load(verifier.packageConfig(packages.NeedName|packages.NeedFiles), snapshot.PackagePath)
 		if err != nil {
 			return fmt.Errorf(loadAnnotationSourcesFormat, snapshot.PackagePath, err)
 		}
