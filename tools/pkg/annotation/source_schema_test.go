@@ -465,7 +465,7 @@ func TestSourceIntegerUsesSelectedArchitecture(t *testing.T) {
 	writeTestFile(t, path, strings.Replace(string(data), "type Count int8", "type Count int", 1))
 	compiler, err := annotation.NewSourceCompiler(context.Background(), annotation.SourceOptions{
 		Dir: dir,
-		Env: append(os.Environ(), "GOARCH=386"),
+		Env: append(os.Environ(), "GOOS=linux", "GOARCH=386", "CGO_ENABLED=0"),
 	})
 	if err != nil {
 		t.Fatal(err)

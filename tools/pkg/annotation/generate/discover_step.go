@@ -52,11 +52,20 @@ func (s *invocation) config(ctx context.Context, mode packages.LoadMode) *packag
 }
 
 func discover(ctx context.Context, s *invocation) error {
+	logical, physical, err := workingDirectory(s.options.Dir)
+	if err != nil {
+		return err
+	}
+	s.options.Dir = physical
 	s.overlay = make(map[string][]byte, len(s.options.Overlay))
 	for path, content := range s.options.Overlay {
 		absolute, err := filepath.Abs(path)
 		if err != nil {
 			return err
+		}
+		relative, err := filepath.Rel(logical, absolute)
+		if err == nil && filepath.IsLocal(relative) {
+			absolute = filepath.Join(physical, relative)
 		}
 		s.overlay[absolute] = bytes.Clone(content)
 	}

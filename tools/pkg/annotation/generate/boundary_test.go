@@ -237,3 +237,34 @@ func TestCgoDiscoveryAndOwnerConstraints(t *testing.T) {
 		})
 	}
 }
+
+func TestOwnerGenerationThroughLinkedWorkingDirectory(t *testing.T) {
+	dir := fixture(t)
+	alias := filepath.Join(t.TempDir(), "owner")
+	if err := os.Symlink(dir, alias); err != nil {
+		t.Skipf("directory symlinks unavailable: %v", err)
+	}
+	source, err := os.ReadFile(filepath.Join(dir, "defs.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	source = bytes.Replace(source, []byte("type Audited struct"), []byte("type Traced struct"), 1)
+	source = bytes.ReplaceAll(source, []byte("Find[Audited]"), []byte("Find[Traced]"))
+	options := generate.Options{
+		Dir: alias,
+		Overlay: map[string][]byte{
+			filepath.Join(alias, "defs.go"): source,
+		},
+	}
+	if _, err := generate.Run(context.Background(), options); err != nil {
+		t.Fatal(err)
+	}
+	owner, err := os.ReadFile(filepath.Join(dir, generate.FileName))
+	if err != nil || !bytes.Contains(owner, []byte("func (Traced) Identity()")) {
+		t.Fatalf("linked owner did not preserve overlay: %s, %v", owner, err)
+	}
+	options.Check = true
+	if _, err := generate.Run(context.Background(), options); err != nil {
+		t.Fatal(err)
+	}
+}
