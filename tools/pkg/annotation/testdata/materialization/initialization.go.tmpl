@@ -1,0 +1,9 @@
+package schemas
+
+import "os"
+
+func init() {
+	if err := os.WriteFile(os.Getenv("ANNOTATION_INIT_MARKER"), []byte("initialized"), 0o600); err != nil {
+		panic(err)
+	}
+}

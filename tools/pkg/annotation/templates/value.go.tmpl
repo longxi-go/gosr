@@ -1,0 +1,32 @@
+{{define "value"}}
+func {{.Reader}}() {{.Type}} {
+	return {{.Type}}{
+		{{range .Fields}}{{.Name}}: {{.Value}},
+		{{end}}
+	}
+}
+
+func {{.UsageReader}}() {{.Core}}Usage {
+	{{range .Numbers}}{{.Name}}, err := {{.Constructor}}({{.Literal}})
+	if err != nil {
+		panic(err)
+	}
+	{{end}}
+	return {{.Core}}Usage{
+		Definition: {{.Definition}},
+		Target: {{.Target}},
+		Position: {{.Position}},
+		Attributes: []{{.Core}}AttributeValue{
+			{{range .Attributes}}{
+				Name: {{.Name}},
+				Value: {{.Value}},
+				Present: {{.Present}},
+				Origin: {{.Origin}},
+				Position: {{.Position}},
+			},
+			{{end}}
+		},
+	}
+}
+{{end}}
+{{define "record"}}{{.Core}}NewRecord({{.UsageReader}}(), {{.Reader}}){{end}}

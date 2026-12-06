@@ -1,0 +1,41 @@
+package app
+
+import (
+	"testing"
+
+	schemas "example.com/source/defs"
+	"github.com/longxi-go/gosr/pkg/annotation"
+)
+
+func TestGeneratedValues(t *testing.T) {
+	metadata, err := annotation.NewMetadata(generatedRecords...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	value := annotation.Find[schemas.Audited](metadata).Unwrap()
+	if value.Label != "orders" || value.Enabled || value.Count != -128 || value.Maximum != 18446744073709551615 {
+		t.Fatalf("scalar values: %#v", value)
+	}
+	if value.Empty == nil || len(value.Empty) != 0 || value.Missing != nil {
+		t.Fatalf("absent and explicit empty slices collapsed: %#v", value)
+	}
+	if value.ValueType.Expression != "string" {
+		t.Fatalf("type reference: %#v", value.ValueType)
+	}
+	if value.Ratio != 0.1 || value.Counts[0] != -1 || value.Counts[2] != 1 || value.Types[1].Expression != "string" {
+		t.Fatalf("default numeric and reference collections: %#v", value)
+	}
+	value.Names[0] = "changed"
+	pointer := annotation.Find[*schemas.Audited](metadata).Unwrap()
+	if pointer.Names[0] != "one" {
+		t.Fatal("reader shared slice storage")
+	}
+	attributes := metadata.Usages()[0].Attributes
+	if attributes[0].Origin != annotation.DefaultOrigin || attributes[0].Present ||
+		attributes[1].Origin != annotation.SuppliedOrigin || !attributes[1].Present {
+		t.Fatalf("attribute provenance: %#v", attributes)
+	}
+	if !attributes[0].Position.IsValid() || !metadata.Usages()[0].Position.IsValid() {
+		t.Fatal("source positions lost")
+	}
+}

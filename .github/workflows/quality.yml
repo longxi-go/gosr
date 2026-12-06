@@ -67,6 +67,31 @@ jobs:
         if: matrix.checks == 'compatibility'
         run: make compatibility
 
+  annotation-portability:
+    name: Annotation generation (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-15-intel]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.source_ref }}
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.27.4'
+          cache-dependency-path: tools/go.sum
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Check runtime annotation contracts
+        run: go test ./pkg/annotation/... ./pkg/option
+      - name: Check source compilation and owner generation
+        run: python scripts/tools.py ${{ env.TOOLS_MODE }} -- go test ./pkg/annotation/... ./internal/atcommand
+
   documentation:
     name: Build bilingual documentation
     runs-on: ubuntu-24.04

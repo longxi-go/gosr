@@ -80,6 +80,12 @@ consumers. See the
 [source annotation guide](docs/design/docs/contracts/annotations.md) for schema
 definitions, target rules, type references and generator integration.
 
+
+Runtime queries use `annotation.Annotation`, `MetadataContext`, `Find[T]` and
+`FindAll[T]`. `atctl` generates identity methods in Schema owner packages; shared
+tooling emits concrete readers without reflection. `pkg/option` distinguishes an
+absent annotation from a present zero value. See [runtime annotation values](docs/design/docs/contracts/annotations.md#runtime-annotation-values).
+
 ## Documentation and contribution
 
 - [English manual](https://longxi-go.github.io/gosr/) · [Simplified Chinese manual](https://longxi-go.github.io/gosr/zh/)

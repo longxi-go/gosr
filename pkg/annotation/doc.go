@@ -23,4 +23,9 @@
 // domain semantics such as construction or property binding. No application code
 // is executed by these data contracts, and metadata does not register a runtime
 // object. Values are immutable; callers own mutable definition and usage slices.
+//
+// MetadataContext prepares generated, typed readers for runtime queries. Find
+// and FindAll use exact schema types without reflection or calls to Identity.
+// Readers must allocate supported mutable attributes per read; arbitrary reader
+// closures do not acquire that guarantee through NewRecord alone.
 package annotation

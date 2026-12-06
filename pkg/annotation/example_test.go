@@ -41,3 +41,37 @@ func ExampleUsage() {
 	fmt.Println(enabled.Present, enabled.Origin == annotation.SuppliedOrigin, value)
 	// Output: true true false
 }
+
+type feature struct {
+	Enabled bool
+}
+
+func (feature) Identity() annotation.Identity {
+	return annotation.Identity{
+		PackagePath: "example.com/defs",
+		Name:        "Feature",
+	}
+}
+
+func readFeature() feature {
+	return feature{
+		Enabled: false,
+	}
+}
+
+func ExampleFind() {
+	usage := annotation.Usage{
+		Definition: feature{}.Identity(),
+		Target:     annotation.StructTarget,
+	}
+	metadata, err := annotation.NewMetadata(annotation.NewRecord(usage, readFeature))
+	if err != nil {
+		panic(err)
+	}
+	value := annotation.Find[feature](metadata)
+	fmt.Println(value.IsSome(), value.Unwrap().Enabled)
+	fmt.Println(annotation.Find[*feature](metadata).Unwrap().Enabled)
+	// Output:
+	// true false
+	// false
+}

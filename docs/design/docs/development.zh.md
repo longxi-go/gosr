@@ -65,3 +65,9 @@ make docs-build
 
 文档源码位于 `docs/design/docs`，导航及语言配置位于 `docs/design/mkdocs.yml`。
 页面采用 `page.md` 和 `page.zh.md` 配对形式；生成的 HTML 和 Python 环境不纳入版本控制。
+
+## 注解所属包检查
+
+修改参与运行时查询的自定义 Schema 后，先在所属模块执行 `atctl generate`，再生成应用代码。
+身份方法与 Schema 源码一并提交。对分发的各构建标签和平台选择执行 `atctl check` 校验产物。
+仅进行源码 Schema 分析不要求运行时方法。生成顺序和文件所有权见注解指南。

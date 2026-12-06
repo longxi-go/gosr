@@ -1,0 +1,40 @@
+package schemas
+
+import "github.com/longxi-go/gosr/pkg/annotation"
+
+type privateCount int8
+
+type privateLabel string
+
+type Labels []privateLabel
+
+// +at:annotation:Definition
+// +at:annotation:Target={struct}
+type Audited struct {
+	// +at:annotation:Attribute:name=label,default="orders"
+	Label string
+	// +at:annotation:Attribute:name=enabled,default=true
+	Enabled bool
+	// +at:annotation:Attribute:name=count,optional=true
+	Count privateCount
+	// +at:annotation:Attribute:name=maximum,optional=true
+	Maximum uint64
+	// +at:annotation:Attribute:name=names,optional=true
+	Names Labels
+	// +at:annotation:Attribute:name=empty,optional=true
+	Empty []string
+	// +at:annotation:Attribute:name=missing,optional=true
+	Missing []string
+	// +at:annotation:Attribute:name=type,optional=true
+	ValueType annotation.TypeRef
+	// +at:annotation:Attribute:name=ratio,default=0.1
+	Ratio float32
+	// +at:annotation:Attribute:name=counts,default={-1,0,1}
+	Counts []int8
+	// +at:annotation:Attribute:name=types,optional=true
+	Types []annotation.TypeRef
+}
+
+func (Audited) Identity() annotation.Identity {
+	panic("schema Identity must not execute")
+}

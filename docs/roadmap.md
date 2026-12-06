@@ -13,6 +13,7 @@ capabilities.
 | G4 | Optional ordered-step runner and cohesive code-generation helpers | Implemented; [pipeline](design/docs/contracts/pipeline.md) and [codegen](design/docs/contracts/codegen.md) define executable behavior and ownership |
 | G5 | Reproducible source/dependency checks, bilingual specifications and independent root/tools release workflows | Workflows provided; source checks are described in [contributing](design/docs/development.md#quality-gates) |
 | G6 | Source-defined annotation contracts and a shared source compiler | Implemented; [source annotations](design/docs/contracts/annotations.md) specify canonical identity, typed values, meta schemas, portable IoC/configuration definitions and generator integration |
+| G6a | Runtime Annotation queries, independent Option values and owner-method generation | Implemented; [runtime annotation values](design/docs/contracts/annotations.md#runtime-annotation-values) define concrete queries, isolation and atctl ownership |
 | G7 | Versioned behavioral catalog with adapters for independent implementations | Planned |
 
 ## Scope and dependencies

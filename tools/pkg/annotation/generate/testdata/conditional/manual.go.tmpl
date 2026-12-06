@@ -1,0 +1,12 @@
+//go:build custom
+
+package audit
+
+import "github.com/longxi-go/gosr/pkg/annotation"
+
+func (Audited) Identity() annotation.Identity {
+	return annotation.Identity{
+		PackagePath: "example.com/audit",
+		Name:        "Audited",
+	}
+}

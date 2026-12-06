@@ -79,3 +79,11 @@ Documentation sources are under `docs/design/docs`; navigation and language
 settings are in `docs/design/mkdocs.yml`. Pages use paired `page.md` and
 `page.zh.md` files. Generated HTML and the Python environment are excluded from
 version control.
+
+## Annotation owner checks
+
+After changing a custom Schema used in runtime queries, run `atctl generate`
+in its owner module before application generation. Commit its owner output with
+the Schema source. Use `atctl check` with each distributed build-tag/platform
+selection to verify freshness. Source-only Schema validation does not require
+runtime methods. See the annotation guide for generation order and file ownership.

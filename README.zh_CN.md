@@ -70,6 +70,11 @@ var _ ordered.Ordered = Audit{}
 HTTP 处理和后端集成由使用方实现。
 Schema 定义、目标规则、类型引用和生成器接入见[注释注解指南](docs/design/docs/contracts/annotations.zh.md)。
 
+
+运行时查询使用 `annotation.Annotation`、`MetadataContext`、`Find[T]` 与 `FindAll[T]`。
+`atctl` 在 Schema 所属包生成身份方法，共享工具生成具体类型 reader，无需反射。
+`pkg/option` 区分注解缺失与存在的零值，详见[运行时注解值](docs/design/docs/contracts/annotations.zh.md#runtime-annotation-values)。
+
 ## 文档与贡献
 
 - [English manual](https://longxi-go.github.io/gosr/) · [简体中文手册](https://longxi-go.github.io/gosr/zh/)

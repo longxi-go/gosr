@@ -27,13 +27,14 @@ import (
 const (
 	importAliasAttribute       = "alias"
 	importPathAttribute        = "path"
-	importAttributeCount       = 2
+	maximumImportAttributes    = 2
 	identityValidationTypeName = "Schema"
+	cgoImportPath              = "C"
 )
 
 const (
 	malformedAnnotationImportMessage    = "malformed annotation import"
-	missingImportAttributesMessage      = "annotation import requires alias and path"
+	missingImportAttributesMessage      = "annotation import requires path and accepts an optional alias"
 	invalidAnnotationImportAliasMessage = "invalid annotation import alias"
 	unquotedImportPathMessage           = "annotation import path must be quoted"
 	duplicateImportAliasPrefix          = "duplicate annotation import alias "
@@ -68,6 +69,9 @@ func (c *SourceCompiler) sourceFile(fs *token.FileSet, file *ast.File) (*SourceF
 		if err != nil {
 			return nil, err
 		}
+		if path == cgoImportPath {
+			continue
+		}
 		name := ""
 		if spec.Name == nil {
 			name, err = c.packageName(path)
@@ -99,12 +103,8 @@ func (c *SourceCompiler) sourceFile(fs *token.FileSet, file *ast.File) (*SourceF
 			if err != nil {
 				return nil, result.problem(comment.Pos(), err.Error())
 			}
-			if len(arguments) != importAttributeCount {
+			if len(arguments) == 0 || len(arguments) > maximumImportAttributes {
 				return nil, result.problem(comment.Pos(), missingImportAttributesMessage)
-			}
-			alias, err := stringLiteral(arguments[importAliasAttribute], false)
-			if err != nil || !token.IsIdentifier(alias) || alias == blankIdentifier {
-				return nil, result.problem(comment.Pos(), invalidAnnotationImportAliasMessage)
 			}
 			path, err := stringLiteral(arguments[importPathAttribute], true)
 			if err != nil {
@@ -114,6 +114,10 @@ func (c *SourceCompiler) sourceFile(fs *token.FileSet, file *ast.File) (*SourceF
 				PackagePath: path,
 				Name:        identityValidationTypeName,
 			}).Validate(); err != nil {
+				return nil, result.problem(comment.Pos(), err.Error())
+			}
+			alias, err := result.importAlias(arguments, path)
+			if err != nil {
 				return nil, result.problem(comment.Pos(), err.Error())
 			}
 			if _, exists := result.aliases[alias]; exists {

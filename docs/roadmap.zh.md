@@ -12,6 +12,7 @@
 | G4 | 可选的有序步骤执行器及职责独立的代码生成辅助功能 | 已实现，[流水线](design/docs/contracts/pipeline.zh.md)及[代码生成](design/docs/contracts/codegen.zh.md)规定可执行行为与所有权 |
 | G5 | 可复现的源码与依赖检查、双语规范及独立 root/tools 发布流程 | 已提供工作流，源码检查见[参与开发](design/docs/development.zh.md#quality-gates) |
 | G6 | 源码定义的注解契约及共享源编译器 | 已实现，[源注解](design/docs/contracts/annotations.zh.md)规定规范身份、类型化值、元 Schema、可移植 IoC／配置定义及生成器接入 |
+| G6a | 运行时 Annotation 查询、独立 Option 与身份方法生成 | 已实现，[运行时注解值](design/docs/contracts/annotations.zh.md#runtime-annotation-values)规定具体类型查询、隔离与 atctl 所有权 |
 | G7 | 版本化行为目录及面向独立实现的适配器 | 规划中 |
 
 ## 范围与依赖

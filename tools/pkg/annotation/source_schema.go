@@ -32,6 +32,8 @@ const (
 type sourceSchema struct {
 	definition core.Definition
 	fields     map[string]types.Type
+	fieldNames map[string]string
+	typeName   types.Type
 	sizes      types.Sizes
 	file       *SourceFile
 }
@@ -115,9 +117,11 @@ func (f *SourceFile) compileSchema(
 		definition: core.Definition{
 			Position: f.position(spec.Pos()),
 		},
-		fields: make(map[string]types.Type),
-		sizes:  sizes,
-		file:   f,
+		fields:     make(map[string]types.Type),
+		fieldNames: make(map[string]string),
+		typeName:   object.Type(),
+		sizes:      sizes,
+		file:       f,
 	}
 	if err := f.applySchemaMetadata(result, meta); err != nil {
 		return nil, err
@@ -136,6 +140,7 @@ func (f *SourceFile) compileSchema(
 		}
 		result.definition.Attributes = append(result.definition.Attributes, attribute)
 		result.fields[attribute.Name] = fieldType
+		result.fieldNames[attribute.Name] = field.Names[0].Name
 	}
 	return result, nil
 }

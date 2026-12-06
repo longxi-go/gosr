@@ -1,0 +1,17 @@
+{{define "identity"}}{{.Header}}
+{{if .Constraint}}//go:build {{.Constraint}}
+
+{{end}}package {{.PackageName}}
+
+{{if .ImportAlias}}import {{.ImportAlias}} {{printf "%q" .CorePath}}
+{{end}}
+
+{{range .Names}}
+// Identity binds {{.}} to its canonical source definition independently of aliases.
+func ({{.}}) Identity() {{$.CorePrefix}}Identity {
+	return {{$.CorePrefix}}Identity{
+		PackagePath: {{printf "%q" $.PackagePath}},
+		Name: {{printf "%q" .}},
+	}
+}
+{{end}}{{end}}

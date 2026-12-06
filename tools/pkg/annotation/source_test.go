@@ -20,6 +20,7 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 
 	"github.com/longxi-go/gosr/tools/pkg/annotation"
@@ -42,7 +43,7 @@ func sourceFixture(t *testing.T) string {
 			t.Fatal(err)
 		}
 	}
-	write("go.mod", "module example.com/source\n\ngo 1.27.0\n\nrequire github.com/longxi-go/gosr v0.1.2\nreplace github.com/longxi-go/gosr => "+root+"\n")
+	write("go.mod", "module example.com/source\n\ngo 1.27.0\n\nrequire github.com/longxi-go/gosr v0.1.2\nreplace github.com/longxi-go/gosr => "+strconv.Quote(filepath.ToSlash(root))+"\n")
 	fixture, err := os.ReadFile("testdata/source/defs.go.tmpl")
 	if err != nil {
 		t.Fatal(err)

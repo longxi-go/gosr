@@ -1,0 +1,14 @@
+package annotation
+
+type Identity struct {
+	PackagePath string
+	Name        string
+}
+
+type Audited struct{}
+
+type Annotation interface {
+	Identity() Identity
+}
+
+var _ Annotation = Audited{}

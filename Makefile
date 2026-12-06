@@ -13,6 +13,9 @@ export GO GOLANGCI_LINT
 .PHONY: test race vet lint verify-mod verify-tools verify-tools-source verify-tools-published
 .PHONY: test-scripts validate-release prepare-tools-release check check-all check-published compatibility
 .PHONY: docs-setup docs-serve docs-build
+.PHONY: generate check-generated
+
+ANNOTATION_ROOTS := ./pkg/annotation/meta,./pkg/annotation/ioc,./pkg/annotation/http,./pkg/annotation/props
 
 help:
 	@printf '%s\n' 'Usage: make <target>' '' \
@@ -23,6 +26,7 @@ help:
 	  '  check-format             Check source layout without writes' \
 	  '  test-format              Test shared formatting and selection gates' \
 	  '  test / race / vet / lint Check both modules against this checkout' \
+	  '  generate / check-generated  Generate or check builtin annotation methods' \
 	  '  verify-mod               Check root module tidiness independently' \
 	  '  verify-tools-source      Check tools tidiness against this checkout' \
 	  '  verify-tools-published   Check tools tidiness against published modules' \
@@ -52,6 +56,12 @@ check-format:
 
 test-format:
 	@python3 scripts/golayout.py test
+
+generate:
+	python3 scripts/tools.py source -- $(GO) run ./cmd/atctl generate --dir .. --roots $(ANNOTATION_ROOTS)
+
+check-generated:
+	python3 scripts/tools.py $(TOOLS_MODE) -- $(GO) run ./cmd/atctl check --dir .. --roots $(ANNOTATION_ROOTS)
 
 test:
 	GOWORK=off $(GO) test -cover ./...
@@ -92,7 +102,7 @@ prepare-tools-release:
 	python3 scripts/tools.py published -- $(GO) mod tidy
 
 compatibility: verify-mod verify-tools vet test
-check: check-license-headers check-format test-format verify-mod verify-tools vet test race lint test-scripts
+check: check-license-headers check-format test-format verify-mod verify-tools check-generated vet test race lint test-scripts
 check-all: check
 
 check-published:

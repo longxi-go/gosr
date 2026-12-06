@@ -1,0 +1,13 @@
+package audit
+
+import "github.com/longxi-go/gosr/pkg/annotation"
+
+// +at:annotation:Definition
+// +at:annotation:Target={method}
+type Audited struct {
+	// +at:annotation:Attribute:name=value,default="orders"
+	Value string
+}
+
+// The constraint must compile on the first generation, before Identity exists.
+var _ = annotation.Find[Audited](annotation.MetadataContext{})
