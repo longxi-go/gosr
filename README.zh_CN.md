@@ -21,12 +21,13 @@ flowchart TB
 
 | 领域 | 公开包 | 规范 |
 | --- | --- | --- |
-| 注释注解 | `pkg/annotation`、`pkg/annotation/{meta,ioc,props,http}` | [Schema、注解用法、属性填写状态与源码编译](docs/design/docs/contracts/annotations.zh.md) |
+| 注释注解 | `pkg/annotation`、`pkg/annotation/{meta,ioc,props,http,aop}` | [Schema、注解用法、属性填写状态与源码编译](docs/design/docs/contracts/annotations.zh.md) |
 | IoC | `pkg/ioc` | [定义、查询、注册、作用域和错误](docs/design/docs/contracts/ioc-contracts.zh.md) |
 | 生命周期 | `pkg/lifecycle` | [独立的 Init、Start、Stop 和 Destroy 能力](docs/design/docs/contracts/ioc-contracts.zh.md) |
 | 排序 | `pkg/ordered` | [优先级分组和排序规则](docs/design/docs/contracts/events-ordering.zh.md) |
 | 事件 | `pkg/event` | [类型化事件、同步发布和监听器](docs/design/docs/contracts/events-ordering.zh.md) |
 | 环境 | `pkg/environment` | [值、属性解析、Profile、快照和类型化绑定](docs/design/docs/contracts/environment.zh.md) |
+| AOP 与 HTTP 调用 | `pkg/aop`、`pkg/web`、`pkg/web/webtest` | [方法元数据、续体、观测、链装配与 Exchange](docs/design/docs/contracts/aop.zh.md) |
 
 可选的[流水线](docs/design/docs/contracts/pipeline.zh.md)和
 [代码生成辅助功能](docs/design/docs/contracts/codegen.zh.md)为工具提供可执行支持。

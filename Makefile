@@ -15,7 +15,7 @@ export GO GOLANGCI_LINT
 .PHONY: docs-setup docs-serve docs-build
 .PHONY: generate check-generated
 
-ANNOTATION_ROOTS := ./pkg/annotation/meta,./pkg/annotation/ioc,./pkg/annotation/http,./pkg/annotation/props
+ANNOTATION_ROOTS := ./pkg/annotation/meta,./pkg/annotation/ioc,./pkg/annotation/http,./pkg/annotation/props,./pkg/annotation/aop
 
 help:
 	@printf '%s\n' 'Usage: make <target>' '' \

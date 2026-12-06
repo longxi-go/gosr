@@ -23,12 +23,13 @@ flowchart TB
 
 | Area | Public package | Specification |
 | --- | --- | --- |
-| Source annotations | `pkg/annotation`, `pkg/annotation/{meta,ioc,props,http}` | [Schemas, canonical usages, presence and source compilation](docs/design/docs/contracts/annotations.md) |
+| Source annotations | `pkg/annotation`, `pkg/annotation/{meta,ioc,props,http,aop}` | [Schemas, canonical usages, presence and source compilation](docs/design/docs/contracts/annotations.md) |
 | IoC | `pkg/ioc` | [Definitions, lookup, registration, scopes and errors](docs/design/docs/contracts/ioc-contracts.md) |
 | Lifecycle | `pkg/lifecycle` | [Independent Init, Start, Stop and Destroy capabilities](docs/design/docs/contracts/ioc-contracts.md) |
 | Ordering | `pkg/ordered` | [Precedence groups and ordering rules](docs/design/docs/contracts/events-ordering.md) |
 | Events | `pkg/event` | [Typed events, synchronous publication and listeners](docs/design/docs/contracts/events-ordering.md) |
 | Environment | `pkg/environment` | [Values, property resolution, profiles, snapshots and typed binding](docs/design/docs/contracts/environment.md) |
+| AOP and HTTP invocation | `pkg/aop`, `pkg/web`, `pkg/web/webtest` | [Method metadata, continuations, observation, assembly and Exchange](docs/design/docs/contracts/aop.md) |
 
 Optional [pipeline](docs/design/docs/contracts/pipeline.md) and
 [code-generation helpers](docs/design/docs/contracts/codegen.md) provide executable

@@ -78,6 +78,10 @@ func (c *SourceCompiler) Materialize(options MaterializeOptions) (Materializatio
 }
 
 func (c *SourceCompiler) materializedUsage(options MaterializeOptions, usage core.Usage, index int) (materializedView, error) {
+	usage, err := c.portableUsage(usage)
+	if err != nil {
+		return materializedView{}, err
+	}
 	schema, err := c.schema(usage.Definition)
 	if err != nil {
 		return materializedView{}, err
@@ -99,6 +103,10 @@ func (c *SourceCompiler) materializedUsage(options MaterializeOptions, usage cor
 	view.Definition = identityExpression(view.Core, usage.Definition)
 	view.Target = targetExpression(view.Core, usage.Target)
 	view.Position = positionExpression(options.Imports, usage.Position)
+	for _, position := range usage.Sources {
+		view.Sources = append(view.Sources, positionExpression(options.Imports, position))
+		view.PositionType = positionType(options.Imports)
+	}
 	for _, attribute := range usage.Attributes {
 		fieldType, exists := schema.fields[attribute.Name]
 		if !exists {

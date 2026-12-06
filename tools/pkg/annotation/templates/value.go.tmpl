@@ -16,6 +16,11 @@ func {{.UsageReader}}() {{.Core}}Usage {
 		Definition: {{.Definition}},
 		Target: {{.Target}},
 		Position: {{.Position}},
+{{if .Sources}}
+		Sources: []{{.PositionType}}{
+{{range .Sources}}            {{.}},
+{{end}}        },
+{{end}}
 		Attributes: []{{.Core}}AttributeValue{
 			{{range .Attributes}}{
 				Name: {{.Name}},

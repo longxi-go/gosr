@@ -25,11 +25,12 @@ import (
 // sourceCache belongs to one source selection, never to the process. Usage
 // scopes share checked graphs, but only explicitly consulted inputs are retained.
 type sourceCache struct {
-	packages    map[string]*packages.Package
-	universes   map[*types.Package]*packages.Package
-	directories map[string]*packages.Package
-	names       map[string]string
-	schemas     map[core.Identity]cachedSchema
+	packages         map[string]*packages.Package
+	universes        map[*types.Package]*packages.Package
+	directories      map[string]*packages.Package
+	positionPackages map[string]string
+	names            map[string]string
+	schemas          map[core.Identity]cachedSchema
 }
 
 type cachedSchema struct {
@@ -40,11 +41,12 @@ type cachedSchema struct {
 
 func newSourceCache(roots []*packages.Package) *sourceCache {
 	cache := &sourceCache{
-		packages:    make(map[string]*packages.Package),
-		universes:   make(map[*types.Package]*packages.Package),
-		directories: make(map[string]*packages.Package),
-		names:       make(map[string]string),
-		schemas:     make(map[core.Identity]cachedSchema),
+		packages:         make(map[string]*packages.Package),
+		universes:        make(map[*types.Package]*packages.Package),
+		directories:      make(map[string]*packages.Package),
+		positionPackages: make(map[string]string),
+		names:            make(map[string]string),
+		schemas:          make(map[core.Identity]cachedSchema),
 	}
 	cache.remember(roots)
 	return cache

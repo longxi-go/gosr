@@ -17,6 +17,7 @@ package annotation_test
 import (
 	"context"
 	"fmt"
+	"go/token"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -214,5 +215,74 @@ func TestMaterializedTypeSpellings(t *testing.T) {
 			writeTestFile(t, path, updated)
 			verifyMaterializedProgram(t, dir, source, test.wantError)
 		})
+	}
+}
+
+func TestMaterializedProvenanceIsStableAcrossSourceDirectories(t *testing.T) {
+	var previous string
+	for range 2 {
+		dir, source := materializationFixture(t)
+		compiler, err := annotation.NewSourceCompiler(context.Background(), annotation.SourceOptions{
+			Dir: dir,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		file, group := parseSource(t, compiler, dir, source)
+		usages, err := file.Parse(group, core.StructTarget)
+		if err != nil {
+			t.Fatal(err)
+		}
+		usages[0].Sources = []token.Position{usages[0].Position, usages[0].Attributes[0].Position}
+		model, err := compiler.Materialize(annotation.MaterializeOptions{
+			Usages:       usages,
+			PackagePath:  "example.org/generated",
+			ReaderPrefix: "read",
+			Imports:      imports.New("example.com/source", nil),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		declaration := strings.Join(model.Declarations, "\n")
+		if strings.Contains(declaration, dir) {
+			t.Fatal("materialized annotation embeds an absolute checkout directory")
+		}
+		if !strings.Contains(declaration, "example.com/source/app.go") || !strings.Contains(declaration, "example.com/source/defs/defs.go") {
+			t.Fatal("portable positions lost the declaring package")
+		}
+		if previous != "" && declaration != previous {
+			t.Fatal("relocated sources changed materialized bytes")
+		}
+		previous = declaration
+	}
+}
+
+func TestMaterializedPositionsResolveUnborrowedSubpackage(t *testing.T) {
+	dir, source := materializationFixture(t)
+	nested := filepath.Join(dir, "nested")
+	writeTestFile(t, filepath.Join(nested, "app.go"), source)
+	compiler, err := annotation.NewSourceCompiler(context.Background(), annotation.SourceOptions{
+		Dir: dir,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	file, group := parseSource(t, compiler, nested, source)
+	usages, err := file.Parse(group, core.StructTarget)
+	if err != nil {
+		t.Fatal(err)
+	}
+	model, err := compiler.Materialize(annotation.MaterializeOptions{
+		Usages:       usages,
+		PackagePath:  "example.com/source/nested",
+		ReaderPrefix: "read",
+		Imports:      imports.New("example.com/source/nested", nil),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	declaration := strings.Join(model.Declarations, "\n")
+	if !strings.Contains(declaration, "example.com/source/nested/app.go") || strings.Contains(declaration, dir) {
+		t.Fatal("subpackage source identity is not portable")
 	}
 }

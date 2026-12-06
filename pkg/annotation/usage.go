@@ -43,6 +43,9 @@ type AttributeValue struct {
 // Position locates the application, while per-attribute positions retain the
 // provenance needed for precise diagnostics. Consumers own domain interpretation.
 type Usage struct {
+	// Sources retains all declaration locations folded into this effective
+	// occurrence. An empty sequence denotes the single Position field.
+	Sources    []token.Position
 	Definition Identity
 	Target     Target
 	Attributes []AttributeValue

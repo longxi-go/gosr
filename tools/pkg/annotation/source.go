@@ -33,8 +33,8 @@ const (
 )
 
 // SourceOptions uses the same module, workspace, vendor and overlay selection as
-// the invoking generator. Builtins extends the standard annotation, ioc, props
-// and http bindings. One namespace may contain definitions from several packages;
+// the invoking generator. Builtins extends the standard annotation, ioc, props,
+// http and aop bindings. One namespace may contain definitions from several packages;
 // conflicting namespace/name bindings are rejected instead of overriding one another.
 type SourceOptions struct {
 	Dir              string

@@ -29,7 +29,7 @@
 信息不完整的节点仅提供导入包名。缓存中的包及普通 Go 导入不会自动成为注解依赖。
 
 `SourceOptions` 接收 `Dir`、`Env`、`BuildFlags`、`Overlay`、附加的 `Builtins` 及显式拒绝的前缀。
-标准目录注册 Gosr 的 `annotation`、`ioc`、`props`、`http` 定义。`Request`、`Get`
+标准目录注册 Gosr 的 `annotation`、`ioc`、`props`、`http`、`aop` 定义。`Request`、`Get`
 等显式简写分别指向 `RequestMapping`、`GetMapping`，共用属性、目标和重复校验。
 框架通过 `Builtins` 添加
 命名空间／名称绑定。同一命名空间允许包含多个包的定义，冲突绑定会被拒绝。
@@ -121,6 +121,7 @@ atctl check --roots ./schema/...
 每次读取使用独立切片存储；Usage reader 保留有效值、填写状态、来源及位置。
 调用方将片段组装进自身输出，格式化并检查完整 overlay 后再写入。
 该 API 不建立全局元数据注册表，也不解释配置、容器或 AOP 语义。
+物化后的来源位置采用包路径／文件名，保留行号、列号和字节偏移，生成结果不依赖检出目录。
 
 查询数量规则、值／指针行为和生成 reader 的前置条件见
 [运行时注解契约](../docs/design/docs/contracts/annotations.zh.md#runtime-annotation-values)。

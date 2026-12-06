@@ -39,13 +39,13 @@ flowchart TB
 `pkg/annotation` 分别描述 Schema 定义和经过校验的注解用法。
 包路径与类型名标识一个注解，短引用和全限定引用都解析为同一标识。
 类型化字面量保留源码精度，每个属性独立记录是否显式填写，以及输入／默认／缺失来源。
-`meta`、`ioc`、`props`、`http` 定义包仅包含源码声明，
+`meta`、`ioc`、`props`、`http`、`aop` 定义包仅包含源码声明，
 不包含运行时发现或容器引擎。
 
 源码编译器加载显式选择的定义包，不执行初始化。使用方根据声明种类确定注解的目标位置，
 执行领域位置限制并处理注解；其他领域的已知 Schema 同样接受通用校验。
 Gosr 声明可移植的 HTTP 注解；Controller 管理、路由分析和后端集成由使用方负责。
-Gosr 不提供 HTTP 运行时或 AOP Schema。
+Gosr 不提供 HTTP 服务端或路由实现。可移植的 AOP Schema 与调用契约见 [AOP 与 HTTP 调用](contracts/aop.md)。
 注解语法、类型引用边界和生成依赖输入见[注释注解](contracts/annotations.zh.md)。
 
 ## 独立工具模块 {#_4}

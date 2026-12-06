@@ -48,8 +48,8 @@ watching, while preserving snapshot and binding atomicity.
 `pkg/annotation` separates schema definitions from validated applications. A
 canonical package-path/type identity remains stable across short and qualified
 references. Typed literals retain source precision, while usage attributes retain
-explicit presence and supplied/default/absent origins. The `meta`, `ioc`, `props` and
-`http` definition packages contain source declarations, not runtime discovery or
+explicit presence and supplied/default/absent origins. The `meta`, `ioc`, `props`,
+`http` and `aop` definition packages contain source declarations, not runtime discovery or
 container engines.
 
 The source compiler loads explicitly selected definition packages without running
@@ -57,7 +57,7 @@ initialization. Consumers choose semantic declaration targets, enforce domain
 placement and interpret canonical usages. Known foreign-domain schemas remain
 visible to shared validation. Gosr owns portable HTTP declarations; consumers
 own Controller management, route analysis and backend integration. Gosr provides
-no HTTP runtime or AOP schemas. See [source annotations](contracts/annotations.md)
+no HTTP server or routing implementation. Portable AOP schemas and invocation contracts are defined in [AOP and HTTP invocation](contracts/aop.md). See [source annotations](contracts/annotations.md)
 for the source language, type-reference boundary and generated dependency inputs.
 
 ## Separate module boundary

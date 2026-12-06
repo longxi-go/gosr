@@ -42,6 +42,9 @@ these standard catalogs:
 | `ioc` | `github.com/longxi-go/gosr/pkg/annotation/ioc` |
 | `props` | `github.com/longxi-go/gosr/pkg/annotation/props` |
 | `http` | `github.com/longxi-go/gosr/pkg/annotation/http` |
+| `aop` | `github.com/longxi-go/gosr/pkg/annotation/aop` |
+
+The [AOP contract](aop.md) defines Aspect, Pointcut, Around, Observe and Proxy schemas.
 
 A namespace can contain definitions from several packages or modules. Each
 `annotation.Builtin` binds its canonical name and explicit `Aliases` in a namespace

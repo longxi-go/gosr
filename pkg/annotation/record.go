@@ -72,6 +72,7 @@ func readerFor[T Annotation](record Record) (typedReader[T], bool) {
 }
 
 func cloneUsage(usage Usage) Usage {
+	usage.Sources = slices.Clone(usage.Sources)
 	usage.Attributes = slices.Clone(usage.Attributes)
 	return usage
 }

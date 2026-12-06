@@ -19,6 +19,7 @@ import (
 	"go/token"
 
 	core "github.com/longxi-go/gosr/pkg/annotation"
+	aopannotation "github.com/longxi-go/gosr/pkg/annotation/aop"
 	httpannotation "github.com/longxi-go/gosr/pkg/annotation/http"
 	"github.com/longxi-go/gosr/pkg/annotation/ioc"
 	"github.com/longxi-go/gosr/pkg/annotation/meta"
@@ -41,6 +42,7 @@ func newBuiltinRegistry(additional []core.Builtin) (builtinRegistry, error) {
 	bindings := append(meta.Builtins(), ioc.Builtins()...)
 	bindings = append(bindings, props.Builtins()...)
 	bindings = append(bindings, httpannotation.Builtins()...)
+	bindings = append(bindings, aopannotation.Builtins()...)
 	bindings = append(bindings, additional...)
 	registry := make(builtinRegistry)
 	for _, binding := range bindings {

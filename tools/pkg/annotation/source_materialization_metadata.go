@@ -63,11 +63,14 @@ func referenceExpression(typeName string, reference core.TypeRef) string {
 }
 
 func positionExpression(set *imports.Set, position token.Position) string {
+	return fmt.Sprintf(positionExpressionFormat, positionType(set), strconv.Quote(position.Filename),
+		position.Offset, position.Line, position.Column)
+}
+
+func positionType(set *imports.Set) string {
 	pkg := types.NewPackage(tokenPackagePath, tokenPackageName)
 	object := types.NewTypeName(token.NoPos, pkg, positionTypeName, nil)
-	typ := types.NewNamed(object, types.NewStruct(nil, nil), nil)
-	return fmt.Sprintf(positionExpressionFormat, set.Type(typ), strconv.Quote(position.Filename),
-		position.Offset, position.Line, position.Column)
+	return set.Type(types.NewNamed(object, types.NewStruct(nil, nil), nil))
 }
 
 func targetExpression(prefix string, target core.Target) string {

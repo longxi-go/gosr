@@ -39,7 +39,7 @@ become annotation dependencies.
 
 `SourceOptions` accepts `Dir`, `Env`, `BuildFlags`, `Overlay`, additional `Builtins`
 and explicitly rejected prefixes. Standard catalogs register Gosr's `annotation`,
-`ioc`, `props` and `http` definitions. Explicit builtin aliases such as `Request`
+`ioc`, `props`, `http` and `aop` definitions. Explicit builtin aliases such as `Request`
 and `Get` resolve to `RequestMapping` and `GetMapping`; both spellings share
 attribute, target and duplicate validation. Frameworks add namespace/name bindings through
 `Builtins`; several definition packages may share a namespace. Conflicting bindings
@@ -157,7 +157,8 @@ attributes with independent slice storage. Usage readers retain effective values
 presence, origins and positions. Assemble the declarations and records into the
 owning generator's output, format it and type-check the complete overlay before
 publication. This API does not build a global metadata registry or interpret
-configuration, container or AOP semantics.
+configuration, container or AOP semantics. Materialized locations use package-path/filename identities while
+retaining line, column and byte offset; generated output does not depend on checkout paths.
 
 The [runtime annotation contract](../docs/design/docs/contracts/annotations.md#runtime-annotation-values)
 defines query cardinality, value/pointer behavior and generated-reader prerequisites.

@@ -70,6 +70,7 @@ plugins:
                 - IoC: contracts/ioc-contracts.md
                 - 排序与事件: contracts/events-ordering.md
                 - 环境: contracts/environment.md
+                - AOP 与 HTTP 调用: contracts/aop.md
             - 支持库:
                 - 流水线: contracts/pipeline.md
                 - 代码生成: contracts/codegen.md
@@ -118,6 +119,7 @@ nav:
       - IoC: contracts/ioc-contracts.md
       - Ordering and Events: contracts/events-ordering.md
       - Environment: contracts/environment.md
+      - AOP and HTTP Invocation: contracts/aop.md
   - Supporting Libraries:
       - Pipeline: contracts/pipeline.md
       - Code Generation: contracts/codegen.md

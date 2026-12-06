@@ -68,7 +68,7 @@ jobs:
         run: make compatibility
 
   annotation-portability:
-    name: Annotation generation (${{ matrix.os }})
+    name: Contracts and annotation generation (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
@@ -87,8 +87,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - name: Check runtime annotation contracts
-        run: go test ./pkg/annotation/... ./pkg/option
+      - name: Check annotation, AOP and HTTP contracts
+        run: go test ./pkg/annotation/... ./pkg/option ./pkg/aop ./pkg/web/...
       - name: Check source compilation and owner generation
         run: python scripts/tools.py ${{ env.TOOLS_MODE }} -- go test ./pkg/annotation/... ./internal/atcommand
 

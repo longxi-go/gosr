@@ -20,7 +20,8 @@ import (
 )
 
 // MaterializeOptions selects validated occurrences and the namespace of one
-// generated file. Imports is shared with the caller's other emitted declarations.
+// generated file. Emitted positions use package-path/filename identities so
+// outputs remain reproducible across checkouts. Imports is shared with the caller's other emitted declarations.
 type MaterializeOptions struct {
 	Usages       []core.Usage
 	PackagePath  string
@@ -56,14 +57,16 @@ type materializedAttribute struct {
 }
 
 type materializedView struct {
-	Core        string
-	Reader      string
-	UsageReader string
-	Type        string
-	Fields      []materializedField
-	Definition  string
-	Target      string
-	Attributes  []materializedAttribute
-	Position    string
-	Numbers     []numericInitializer
+	Sources      []string
+	PositionType string
+	Core         string
+	Reader       string
+	UsageReader  string
+	Type         string
+	Fields       []materializedField
+	Definition   string
+	Target       string
+	Attributes   []materializedAttribute
+	Position     string
+	Numbers      []numericInitializer
 }
