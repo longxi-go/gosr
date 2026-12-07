@@ -143,9 +143,8 @@ func (f *SourceFile) identity(reference string) (core.Identity, error) {
 		qualified = reference
 	}
 	name := qualified
-	if index := strings.LastIndex(qualified, string(qualifierSeparator)); index >= 0 {
-		prefix := qualified[:index]
-		name = qualified[index+1:]
+	if prefix, member, found := strings.CutLast(qualified, string(qualifierSeparator)); found {
+		name = member
 		if strings.ContainsRune(prefix, packageSeparator) {
 			path = prefix
 		} else {

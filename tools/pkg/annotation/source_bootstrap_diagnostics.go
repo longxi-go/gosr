@@ -38,24 +38,23 @@ const (
 // Constant expressions can depend on variable or function types; type-reference
 // resolution still checks those expressions before accepting an annotation.
 func applicationDiagnostic(pkg *packages.Package, position string) bool {
-	last := strings.LastIndex(position, sourcePositionSeparator)
-	if last < 0 {
+	// Split from the right so Windows drive letters stay in the filename.
+	rest, columnText, found := strings.CutLast(position, sourcePositionSeparator)
+	if !found {
 		return false
 	}
-	column, err := strconv.Atoi(position[last+1:])
+	column, err := strconv.Atoi(columnText)
 	if err != nil {
 		return false
 	}
-	rest := position[:last]
-	last = strings.LastIndex(rest, sourcePositionSeparator)
-	if last < 0 {
+	filename, lineText, found := strings.CutLast(rest, sourcePositionSeparator)
+	if !found {
 		return false
 	}
-	line, err := strconv.Atoi(rest[last+1:])
+	line, err := strconv.Atoi(lineText)
 	if err != nil {
 		return false
 	}
-	filename := rest[:last]
 	for _, file := range pkg.Syntax {
 		for _, declaration := range file.Decls {
 			var region ast.Node
