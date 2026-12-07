@@ -37,6 +37,8 @@ type ReleaseFunc = func()
 // Bind returns a request-local Context and revocation callback. The caller must
 // release it after all synchronous handlers and their unwind callbacks finish.
 // No mock or ambient HTTP object is installed for non-HTTP invocations.
+// ctx must be non-nil and carries the caller's cancellation and values. exchange
+// must be non-nil and remains transport-owned; binding does not extend its lifetime.
 func Bind(ctx context.Context, exchange Exchange) (context.Context, ReleaseFunc, error) {
 	if ctx == nil || exchange == nil {
 		return nil, nil, errors.New(invalidBindingMessage)
@@ -45,12 +47,15 @@ func Bind(ctx context.Context, exchange Exchange) (context.Context, ReleaseFunc,
 		exchange: exchange,
 	}
 	return context.WithValue(ctx, bindingKey{}, value), func() {
+		// Derived Contexts share this revocation state. Keeping a Context
+		// after the request must not keep Lookup authorized indefinitely.
 		value.closed.Store(true)
 	}, nil
 }
 
 // Lookup distinguishes an active request binding from an absent or ended one.
 // Extracted native objects remain subject to the transport's lifetime rules.
+// ctx may be nil; absent or revoked bindings return option.None.
 func Lookup(ctx context.Context) option.Option[Exchange] {
 	if ctx == nil {
 		return option.None[Exchange]()

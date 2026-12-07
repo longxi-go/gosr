@@ -29,6 +29,8 @@ type Record struct {
 // concrete schema struct, its Identity must agree with usage, and read must
 // allocate mutable attributes per call. These are generator preconditions:
 // arbitrary application closures are not validated or made safe by this factory.
+// usage supplies canonical identity, effective attributes and provenance. read
+// must be non-nil and return a fresh value on each query; it is not called here.
 func NewRecord[T Annotation](usage Usage, read ValueFunc[T]) Record {
 	return Record{
 		usage: cloneUsage(usage),

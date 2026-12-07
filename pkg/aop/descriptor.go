@@ -60,6 +60,8 @@ type TypeDescriptor struct {
 }
 
 // NewType validates a portable static descriptor without resolving Go source.
+// definition must supply a supported Kind and nonblank Display. Name and
+// PackagePath identify named types; Display is descriptive, not an identity key.
 func NewType(definition TypeDefinition) (TypeDescriptor, error) {
 	validKind := false
 	switch definition.Kind {
@@ -83,18 +85,22 @@ func NewType(definition TypeDefinition) (TypeDescriptor, error) {
 	}, nil
 }
 
+// Kind returns the declared underlying category, not assignability information.
 func (t TypeDescriptor) Kind() TypeKind {
 	return t.definition.Kind
 }
 
+// Name returns the declared name, or empty for an unnamed composite type.
 func (t TypeDescriptor) Name() string {
 	return t.definition.Name
 }
 
+// PackagePath returns the declaring package, independent of source import aliases.
 func (t TypeDescriptor) PackagePath() string {
 	return t.definition.PackagePath
 }
 
+// String returns the compiler-supplied display spelling, including type arguments.
 func (t TypeDescriptor) String() string {
 	return t.definition.Display
 }

@@ -24,7 +24,9 @@ const invalidExchangeMessage = "HTTP exchange requires a request and response wr
 // Exchange pairs the native request and effective response writer. It does not
 // duplicate routing, serialization, authentication or application scope APIs.
 type Exchange interface {
+	// Request returns the effective native request; it is not a detached copy.
 	Request() *http.Request
+	// Response returns the effective writer, including transport wrappers.
 	Response() http.ResponseWriter
 }
 
@@ -35,6 +37,8 @@ type exchange struct {
 
 // NewExchange preserves the effective transport objects, including writer
 // wrappers responsible for commitment, streaming and connection takeover.
+// request and response must be non-nil. Neither is copied or closed; their
+// transport retains ownership and determines when they may be accessed.
 func NewExchange(request *http.Request, response http.ResponseWriter) (Exchange, error) {
 	if request == nil || response == nil {
 		return nil, errors.New(invalidExchangeMessage)

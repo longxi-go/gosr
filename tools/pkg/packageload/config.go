@@ -24,6 +24,9 @@ import (
 // Config establishes an invocation-owned input snapshot. Callers explicitly
 // choose modes, flags and environment; no download/vendor/workspace policy is
 // silently imposed on the Go command. Context must be non-nil.
+// dir is the Go command's working directory; empty uses its normal default.
+// overlay maps source filenames to replacement bytes and may be nil. Both the
+// map and its byte slices are copied so later caller edits do not alter this input.
 func Config(ctx context.Context, dir string, overlay map[string][]byte) *packages.Config {
 	return &packages.Config{
 		Context: ctx,

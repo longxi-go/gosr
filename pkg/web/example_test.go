@@ -34,6 +34,8 @@ func ExampleBind() {
 		panic(err)
 	}
 	fmt.Println(web.Lookup(ctx).Unwrap().Request().URL.Path)
+	// Revocation also affects derived Contexts; saved native objects still obey
+	// the transport lifetime and must not be used after request completion.
 	release()
 	fmt.Println(web.Lookup(ctx).IsSome())
 	// Output:

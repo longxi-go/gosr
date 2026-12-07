@@ -25,6 +25,10 @@ import (
 // config uses go/packages defaults. It does not reject package diagnostics;
 // discovery may intentionally load incomplete first-generation source. Call
 // Errors when type correctness is required.
+// config supplies the caller's source selection and load mode. patterns are
+// standard go/packages queries; this adapter does not expand them into a full
+// dependency-syntax request. The returned graph remains caller-owned and read-only
+// when shared with a SourceCompiler.
 func Load(config *packages.Config, patterns ...string) (loaded []*packages.Package, resultErr error) {
 	var snapshot *packages.Config
 	if config != nil {

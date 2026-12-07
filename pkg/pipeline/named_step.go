@@ -30,6 +30,8 @@ type namedStep[S any] struct {
 
 // NewStep adapts a named operation to Step. A nil operation is diagnosed when
 // the step runs, preserving the same fail-fast error path as other step failures.
+// name identifies the stage in Run's errors. execute receives Run's Context and
+// the same state value; it must implement any stage-local cancellation checks.
 func NewStep[S any](name string, execute StepFunc[S]) Step[S] {
 	return namedStep[S]{
 		name:    name,

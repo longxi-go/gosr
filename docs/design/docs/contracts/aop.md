@@ -58,6 +58,19 @@ resources must finish cleanup before another attempt; cleanup failure prevents
 further replay along the affected active invocation ancestry. Retry policy and
 execution mechanics remain separate implementation responsibilities.
 
+## Observation
+
+Observation is optional. Each entered Observer receives the method signature and
+a shallow snapshot of that node's arguments. It has no continuation capability and
+cannot veto the invocation or replace its result. The framework advances downstream
+and, if Observe returned a non-nil callback, calls that callback once on exit. A nil
+callback means entry-only observation.
+
+An Observer inside a replayed segment runs for each entered attempt; an Observer
+outside it observes the aggregate call. A short-circuiting outer Advice can prevent
+an inner Observer from being entered. Removing observation must not remove the
+continuation that invokes the target.
+
 ## Completion and diagnostics
 
 ```mermaid

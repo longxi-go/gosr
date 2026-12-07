@@ -48,7 +48,10 @@ const (
 // DependencyOptions identifies the generated input's package so definitions in
 // that package never introduce a forbidden self import.
 type DependencyOptions struct {
+	// PackageName is the output file's package-clause identifier.
 	PackageName string
+	// PackagePath excludes that owning package from retained imports. An empty
+	// path cannot perform self-import exclusion; generators should supply it.
 	PackagePath string
 }
 
@@ -65,6 +68,9 @@ func (c *SourceCompiler) DependencySource(packageName string) ([]byte, error) {
 
 // DependencySourceFor omits the owning package while retaining comment-only
 // references to external schemas. The caller persists this tagged Go source.
+// options identifies the output owner, not the referenced Schema package. Call
+// after parsing the selected package's complete annotation set to retain all
+// domains in one file rather than overwriting earlier domain imports.
 func (c *SourceCompiler) DependencySourceFor(options DependencyOptions) ([]byte, error) {
 	packageName := options.PackageName
 	if !token.IsIdentifier(packageName) || packageName == blankIdentifier {

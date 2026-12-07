@@ -72,6 +72,9 @@ type SourceCompiler struct {
 
 // NewSourceCompiler selects source inputs without executing package initialization
 // or rewriting module metadata. Its context must cover the generator invocation.
+// ctx must be non-nil. options selects the exact module/build/overlay inputs;
+// mutable slices and overlay bytes are copied. Packages may share a checked,
+// read-only graph from that same selection, not a different generator run.
 func NewSourceCompiler(ctx context.Context, options SourceOptions) (*SourceCompiler, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -119,6 +122,8 @@ func (c *SourceCompiler) Dependencies() []Dependency {
 
 // File resolves file-local annotation imports. Imports anywhere in the file
 // apply to that file only, independently of which declaration is parsed first.
+// fs owns the positions in file; both must describe the same parsed source.
+// The returned SourceFile retains that AST for declaration-relative resolution.
 func (c *SourceCompiler) File(fs *token.FileSet, file *ast.File) (*SourceFile, error) {
 	return c.sourceFile(fs, file)
 }

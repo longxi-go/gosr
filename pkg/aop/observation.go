@@ -24,6 +24,8 @@ type Observation struct {
 }
 
 // NewObservation isolates argument slots without granting continuation rights.
+// signature is the selected method's immutable metadata. arguments describes
+// this chain position's inputs; copying slots does not copy referenced objects.
 func NewObservation(signature Signature, arguments []Argument) Observation {
 	return Observation{
 		signature: signature,
@@ -42,11 +44,15 @@ func (o Observation) Args() []Argument {
 }
 
 // ObservationExitFunc receives the stable Outcome when its node exits by return,
-// panic or goroutine termination. It cannot advance or veto the business call.
+// panic or goroutine termination. Returned includes a returned non-nil error;
+// the state alone does not mean success. It cannot advance or veto the call.
 type ObservationExitFunc = func(Outcome)
 
 // Observer records entry and optionally exit without advancing or vetoing the call.
 type Observer interface {
+	// Observe reads entry metadata and optionally returns one exit callback.
+	// A nil callback requests entry-only observation. The implementation
+	// advances downstream after Observe returns; no Next capability is granted.
 	Observe(Observation) ObservationExitFunc
 }
 

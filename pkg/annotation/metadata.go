@@ -26,6 +26,8 @@ type MetadataContext struct {
 // NewMetadata prepares records atomically. It validates record construction and
 // portable identities; complete Schema and attribute validation belongs to the
 // source compiler. No reader or Identity method executes during preparation.
+// records must come from NewRecord with source-validated readers. Their order
+// becomes query occurrence order; zero records creates an empty context.
 func NewMetadata(records ...Record) (MetadataContext, error) {
 	for _, record := range records {
 		cause := record.usage.Definition.Validate()
@@ -38,6 +40,8 @@ func NewMetadata(records ...Record) (MetadataContext, error) {
 		}
 	}
 	return MetadataContext{
+		// Queries preserve declaration order independently of later caller
+		// edits to the input slice; concrete values are read only on demand.
 		records: slices.Clone(records),
 	}, nil
 }

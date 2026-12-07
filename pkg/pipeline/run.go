@@ -30,6 +30,8 @@ const (
 // a pointer when steps need to mutate shared invocation state. Cancellation is
 // checked between steps; each step remains responsible for observing it while
 // executing. The first failure stops execution and retains its cause.
+// ctx must be non-nil. state is owned by the invocation; Run does not clone or
+// roll it back. steps must be non-nil and have nonblank names used in diagnostics.
 func Run[S any](ctx context.Context, state S, steps ...Step[S]) error {
 	for index, step := range steps {
 		if err := ctx.Err(); err != nil {

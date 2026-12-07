@@ -31,6 +31,9 @@ const (
 
 // Run validates the complete owner overlay before publishing any output.
 // Selected package syntax is inspected; dependency AST graphs are not expanded.
+// ctx must cover loading, validation and publication. options selects Schema
+// owner roots and build inputs; Check compares existing output without writing.
+// The Report describes work reached before an error, not a successful commit.
 func Run(ctx context.Context, options Options) (Report, error) {
 	state := &invocation{
 		options: options,

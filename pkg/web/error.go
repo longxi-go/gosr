@@ -20,6 +20,9 @@ import "context"
 // stops native dispatch before calling it and must not call it after commitment.
 // Returned errors are diagnostic failures, not a second response opportunity.
 type ErrorHandler interface {
+	// HandleError receives the request Context, active Exchange and propagated
+	// entry error. It may write one response before commitment. A returned
+	// error reports policy failure; it does not request another response write.
 	HandleError(context.Context, Exchange, error) error
 }
 

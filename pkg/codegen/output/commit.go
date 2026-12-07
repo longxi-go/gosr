@@ -34,6 +34,9 @@ const (
 // file, never across the set. A late I/O failure or
 // cancellation can leave earlier files committed. Callers must serialize writers;
 // this is not protection against a hostile concurrent filesystem actor.
+// ctx must be non-nil. set contains the complete desired artifacts and may not
+// be nil. options fixes the selected stale paths and ownership predicate;
+// it does not authorize deletion outside those explicitly selected paths.
 func Commit(ctx context.Context, set *artifact.Set, options Options) (resultErr error) {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -49,6 +52,8 @@ func Commit(ctx context.Context, set *artifact.Set, options Options) (resultErr 
 	defer func() {
 		resultErr = errors.Join(resultErr, staged.cleanup())
 	}()
+	// Finish all staging before replacing any destination. Validation/staging
+	// failure cannot leave a partially replaced artifact set.
 	if err := staged.stage(ctx, plan.changes); err != nil {
 		return err
 	}

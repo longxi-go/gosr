@@ -28,6 +28,8 @@ type MockRequest = http.Request
 type MockResponse = httptest.ResponseRecorder
 
 // NewRequest creates a request for an explicitly bound in-memory exchange.
+// ctx must be non-nil; method, target and body follow httptest.NewRequestWithContext,
+// including its defaults and panic behavior. No web.Bind occurs implicitly.
 func NewRequest(ctx context.Context, method, target string, body io.Reader) *MockRequest {
 	return httptest.NewRequestWithContext(ctx, method, target, body)
 }

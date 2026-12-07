@@ -36,6 +36,8 @@ type Assembly struct {
 }
 
 // NewAssembly copies framework metadata; constructing a view grants no execution rights.
+// signature identifies the selected logical method. bindings preserves the
+// supplied phase order; constructing the view does not sort or activate them.
 func NewAssembly(signature Signature, bindings []BindingDescriptor) Assembly {
 	return Assembly{
 		signature: signature,

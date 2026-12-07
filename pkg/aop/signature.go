@@ -45,6 +45,9 @@ type Signature struct {
 
 // NewSignature validates portable declaration data and isolates its sequences.
 // Schema semantics and Go type compatibility remain static compiler duties.
+// definition supplies the Bean/method identity and ordered declaration slots;
+// parameter indexes must be contiguous and only the final slot may be variadic.
+// Its metadata readers must obey annotation.NewMetadata's ownership contract.
 func NewSignature(definition FunctionSignature) (Signature, error) {
 	if definition.Identity.BeanID == "" || !token.IsIdentifier(definition.Identity.Name) || definition.Identity.Name == "_" {
 		return Signature{}, &Error{
@@ -74,6 +77,8 @@ func NewSignature(definition FunctionSignature) (Signature, error) {
 			}
 		}
 	}
+	// A published Signature must not change when the compiler or caller reuses
+	// its construction slices; business values are not stored in this model.
 	definition.Interfaces = slices.Clone(definition.Interfaces)
 	definition.Parameters = slices.Clone(definition.Parameters)
 	definition.Results = slices.Clone(definition.Results)

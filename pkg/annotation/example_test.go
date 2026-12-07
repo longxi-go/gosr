@@ -36,6 +36,7 @@ func ExampleUsage() {
 			},
 		},
 	}
+	// Presence is independent of truth: explicitly false is not an omitted value.
 	enabled := usage.Attributes[0]
 	value, _ := enabled.Value.Scalar()
 	fmt.Println(enabled.Present, enabled.Origin == annotation.SuppliedOrigin, value)
