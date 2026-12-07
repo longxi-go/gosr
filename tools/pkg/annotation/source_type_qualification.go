@@ -19,6 +19,7 @@ import (
 	"go/parser"
 	"go/scanner"
 	"go/token"
+	"maps"
 	"regexp"
 	"strconv"
 	"strings"
@@ -155,12 +156,8 @@ func typePositionAliases(expression ast.Expr, aliases map[string]bool) {
 // visibility validation and semantic resolution without merging their walkers.
 func (f *SourceFile) normalizedReference(expression string) (ast.Expr, map[string]string, error) {
 	aliases := make(map[string]string)
-	for name, path := range f.goAliases {
-		aliases[name] = path
-	}
-	for name, path := range f.aliases {
-		aliases[name] = path
-	}
+	maps.Copy(aliases, f.goAliases)
+	maps.Copy(aliases, f.aliases)
 	qualified := qualifyFullReferences(expression, aliases)
 	parsed, err := parser.ParseExpr(qualified)
 	return parsed, aliases, err

@@ -16,6 +16,7 @@ package annotation
 
 import (
 	"go/types"
+	"maps"
 	"path/filepath"
 
 	core "github.com/longxi-go/gosr/pkg/annotation"
@@ -91,9 +92,7 @@ func (c *SourceCompiler) Scope() *SourceCompiler {
 }
 
 func (c *SourceCompiler) useSchema(entry cachedSchema) *sourceSchema {
-	for path, input := range entry.dependencies {
-		c.dependencies[path] = input
-	}
+	maps.Copy(c.dependencies, entry.dependencies)
 	for path := range entry.references {
 		c.references[path] = true
 	}

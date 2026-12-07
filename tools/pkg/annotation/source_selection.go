@@ -17,6 +17,7 @@ package annotation
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"golang.org/x/tools/go/packages"
@@ -37,8 +38,9 @@ const (
 )
 
 func (c *SourceCompiler) environment(key string) string {
-	for index := len(c.options.Env) - 1; index >= 0; index-- {
-		if value, ok := strings.CutPrefix(c.options.Env[index], key+environmentAssignment); ok {
+	// Match Go environment precedence: the last assignment wins.
+	for _, entry := range slices.Backward(c.options.Env) {
+		if value, ok := strings.CutPrefix(entry, key+environmentAssignment); ok {
 			return value
 		}
 	}

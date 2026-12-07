@@ -16,6 +16,7 @@ package ioc_test
 
 import (
 	"errors"
+	"maps"
 	"testing"
 
 	"github.com/longxi-go/gosr/pkg/ioc"
@@ -64,9 +65,7 @@ type mapRegistry struct {
 
 func (r *mapRegistry) Register(batch ...ioc.BeanDefinition) error {
 	next := map[string]ioc.BeanDefinition{}
-	for k, v := range r.definitions {
-		next[k] = v
-	}
+	maps.Copy(next, r.definitions)
 	for _, d := range batch {
 		if err := d.Validate(); err != nil {
 			return err

@@ -23,6 +23,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -155,8 +156,9 @@ func configEnvironment(config *packages.Config, key string) string {
 	if config.Env == nil {
 		return os.Getenv(key)
 	}
-	for index := len(config.Env) - 1; index >= 0; index-- {
-		if value, ok := strings.CutPrefix(config.Env[index], key+environmentSeparator); ok {
+	// Match Go environment precedence: the last assignment wins.
+	for _, entry := range slices.Backward(config.Env) {
+		if value, ok := strings.CutPrefix(entry, key+environmentSeparator); ok {
 			return value
 		}
 	}
