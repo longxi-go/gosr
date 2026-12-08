@@ -85,8 +85,8 @@ func TestSourceTypeReferencesValidateAndRetainSchemaDependencies(t *testing.T) {
 	}
 	file, group := parseSource(t, compiler, dir, `package app
 // +annotation:import:alias=audit,path="example.com/source/defs"
-// +at:audit.Related=audit.Resource
-// +at:audit.Related=[]*audit.Resource
+// +at:custom:audit.Related=audit.Resource
+// +at:custom:audit.Related=[]*audit.Resource
 type Service struct{}`)
 	usages, err := file.Parse(group, core.MethodTarget)
 	if err != nil || len(usages) != 2 {
@@ -97,7 +97,7 @@ type Service struct{}`)
 		t.Fatalf("reference = %#v", ref)
 	}
 	for _, expression := range []string{"audit.Missing", "unknown.Resource", "audit.init", "NoSuchType", "1+2"} {
-		file, group = parseSource(t, compiler, dir, "package app\n// +annotation:import:alias=audit,path=\"example.com/source/defs\"\n// +at:audit.Related="+expression+"\ntype Service struct{}")
+		file, group = parseSource(t, compiler, dir, "package app\n// +annotation:import:alias=audit,path=\"example.com/source/defs\"\n// +at:custom:audit.Related="+expression+"\ntype Service struct{}")
 		if _, err := file.Parse(group, core.FieldTarget); err == nil {
 			t.Fatalf("invalid type reference accepted: %s", expression)
 		}
@@ -123,7 +123,7 @@ func TestSourceTypeReferencesAcceptCompositeTypes(t *testing.T) {
 		"func(input *audit.Resource) (result map[string][]*audit.Resource)",
 		"[2]audit.Resource", "interface{Method(audit.Resource) error}", "struct{Value audit.Resource}",
 	} {
-		file, group := parseSource(t, compiler, dir, "package app\n// +annotation:import:alias=audit,path=\"example.com/source/defs\"\n// +at:audit.Related="+expression+"\ntype Service struct{}")
+		file, group := parseSource(t, compiler, dir, "package app\n// +annotation:import:alias=audit,path=\"example.com/source/defs\"\n// +at:custom:audit.Related="+expression+"\ntype Service struct{}")
 		if _, err := file.Parse(group, core.FieldTarget); err != nil {
 			t.Fatalf("%s: %v", expression, err)
 		}
@@ -146,7 +146,7 @@ func TestSourceGoImportNamesAndSiblingLocalTypes(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, expression := range []string{"actual.Visible", "Sibling"} {
-		file, group := parseSource(t, compiler, dir, "package app\nimport \"example.com/source/another\"\n// +annotation:import:alias=audit,path=\"example.com/source/defs\"\n// +at:audit.Related="+expression+"\ntype Service struct{}")
+		file, group := parseSource(t, compiler, dir, "package app\nimport \"example.com/source/another\"\n// +annotation:import:alias=audit,path=\"example.com/source/defs\"\n// +at:custom:audit.Related="+expression+"\ntype Service struct{}")
 		if _, err := file.Parse(group, core.MethodTarget); err != nil {
 			t.Fatalf("%s: %v", expression, err)
 		}
@@ -194,7 +194,7 @@ func TestSourceForeignTypeReferencesAreSemanticallyChecked(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, expression := range []string{"[NotDeclared]int", "map[[]int]string", "[true]int", "audit.Resource[int]"} {
-		file, group := parseSource(t, compiler, dir, "package app\n// +annotation:import:alias=audit,path=\"example.com/source/defs\"\n// +at:audit.Related="+expression+"\ntype Service struct{}")
+		file, group := parseSource(t, compiler, dir, "package app\n// +annotation:import:alias=audit,path=\"example.com/source/defs\"\n// +at:custom:audit.Related="+expression+"\ntype Service struct{}")
 		if _, err := file.Parse(group, core.MethodTarget); err == nil {
 			t.Fatalf("semantically invalid foreign type accepted: %s", expression)
 		}
@@ -217,12 +217,15 @@ func TestSourceDefaultTypesUseDefinitionScope(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, definition := range []string{"DefaultTypes", "AdditionalDefault"} {
-		file, group := parseSource(t, compiler, dir, "package app\n// +annotation:import:alias=audit,path=\"example.com/source/defs\"\n// +at:audit."+definition+"\ntype Service struct{}")
+		file, group := parseSource(t, compiler, dir, "package app\n// +annotation:import:alias=audit,path=\"example.com/source/defs\"\n// +at:custom:audit."+definition+"\ntype Service struct{}")
 		usages, err := file.Parse(group, core.StructTarget)
 		if err != nil {
 			t.Fatal(err)
 		}
 		for _, attribute := range usages[0].Attributes {
+			if attribute.Origin == core.AbsentOrigin {
+				continue
+			}
 			values := []core.Value{attribute.Value}
 			if attribute.Value.Kind() == core.ListKind {
 				values = attribute.Value.Items()
@@ -255,7 +258,7 @@ func TestSourceTypeReferencesUseLocalConstantsAndDotImports(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, expression := range []string{"[N]int", "Resource"} {
-		file, group := parseSource(t, compiler, dir, "package app\nimport . \"example.com/source/defs\"\n// +annotation:import:alias=audit,path=\"example.com/source/defs\"\n// +at:audit.Related="+expression+"\ntype Service struct{}")
+		file, group := parseSource(t, compiler, dir, "package app\nimport . \"example.com/source/defs\"\n// +annotation:import:alias=audit,path=\"example.com/source/defs\"\n// +at:custom:audit.Related="+expression+"\ntype Service struct{}")
 		if _, err := file.Parse(group, core.MethodTarget); err != nil {
 			t.Fatalf("%s: %v", expression, err)
 		}

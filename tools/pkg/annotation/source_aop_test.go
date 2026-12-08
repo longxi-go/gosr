@@ -55,7 +55,7 @@ func TestStandardAOPSchemasResolveAndPreserveExplicitOrder(t *testing.T) {
 			"Around",
 		},
 		{
-			"aspects.Around",
+			"aop:aspects.Around",
 			"=\"audited()\"",
 			core.MethodTarget,
 			"Around",

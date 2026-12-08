@@ -37,7 +37,7 @@ func TestSourceSchemaPresenceAndNoExecution(t *testing.T) {
 	}
 	file, decl := parseSource(t, compiler, dir, `package app
 // +annotation:import:alias=audit,path="example.com/source/defs"
-// +at:audit.Audited:label="",enabled=false,count=0,names={}
+// +at:custom:audit.Audited:label="",enabled=false,count=0,names={}
 type Service struct{}`)
 	usages, err := file.Parse(decl, core.StructTarget)
 	if err != nil {
@@ -112,43 +112,43 @@ func TestSourceSchemaDiagnostics(t *testing.T) {
 	}{
 		{
 			"unknown attribute",
-			"+at:audit.Audited:label=x,wat=1",
+			"+at:custom:audit.Audited:label=x,wat=1",
 			"unknown attribute",
 			core.StructTarget,
 		},
 		{
 			"required",
-			"+at:audit.Audited",
+			"+at:custom:audit.Audited",
 			"required attribute",
 			core.StructTarget,
 		},
 		{
 			"repeated attribute",
-			"+at:audit.Audited:label=x,label=y",
+			"+at:custom:audit.Audited:label=x,label=y",
 			"duplicate attribute",
 			core.StructTarget,
 		},
 		{
 			"boolean",
-			"+at:audit.Audited:label=x,enabled=1",
+			"+at:custom:audit.Audited:label=x,enabled=1",
 			"boolean",
 			core.StructTarget,
 		},
 		{
 			"target",
-			"+at:audit.Audited:label=x",
+			"+at:custom:audit.Audited:label=x",
 			"target",
 			core.FieldTarget,
 		},
 		{
 			"unknown definition",
-			"+at:audit.Missing",
+			"+at:custom:audit.Missing",
 			"Missing",
 			core.StructTarget,
 		},
 		{
 			"canonical duplicate",
-			"+at:audit.Audited:label=x\n// +at:example.com/source/defs.Audited:label=y",
+			"+at:custom:audit.Audited:label=x\n// +at:custom:example.com/source/defs.Audited:label=y",
 			"duplicate annotation",
 			core.StructTarget,
 		},
@@ -277,7 +277,7 @@ func TestSourceSchemaRejectsInvalidDefinitions(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			file, group := parseSource(t, compiler, dir, "package app\n// +annotation:import:alias=audit,path=\"example.com/source/defs\"\n// +at:audit.Audited:label=x\ntype Service struct{}")
+			file, group := parseSource(t, compiler, dir, "package app\n// +annotation:import:alias=audit,path=\"example.com/source/defs\"\n// +at:custom:audit.Audited:label=x\ntype Service struct{}")
 			if _, err := file.Parse(group, core.StructTarget); err == nil || !strings.Contains(err.Error(), test.message) {
 				t.Fatalf("error = %v, want %s", err, test.message)
 			}
@@ -293,7 +293,7 @@ func TestSourceSchemaNumericBounds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	file, group := parseSource(t, compiler, dir, "package app\n// +annotation:import:alias=audit,path=\"example.com/source/defs\"\n// +at:audit.Audited:label=x,count=128\ntype Service struct{}")
+	file, group := parseSource(t, compiler, dir, "package app\n// +annotation:import:alias=audit,path=\"example.com/source/defs\"\n// +at:custom:audit.Audited:label=x,count=128\ntype Service struct{}")
 	if _, err := file.Parse(group, core.StructTarget); err == nil || !strings.Contains(err.Error(), "overflows") {
 		t.Fatalf("overflow error = %v", err)
 	}
@@ -470,7 +470,7 @@ func TestSourceIntegerUsesSelectedArchitecture(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	file, group := parseSource(t, compiler, dir, "package app\n// +annotation:import:alias=audit,path=\"example.com/source/defs\"\n// +at:audit.Audited:label=x,count=2147483648\ntype Service struct{}")
+	file, group := parseSource(t, compiler, dir, "package app\n// +annotation:import:alias=audit,path=\"example.com/source/defs\"\n// +at:custom:audit.Audited:label=x,count=2147483648\ntype Service struct{}")
 	if _, err := file.Parse(group, core.StructTarget); err == nil || !strings.Contains(err.Error(), "overflows") {
 		t.Fatalf("32-bit int bounds not checked: %v", err)
 	}

@@ -1,0 +1,24 @@
+package app
+
+import (
+	"testing"
+
+	"github.com/longxi-go/gosr/pkg/annotation"
+)
+
+func TestGeneratedImplicitMetadata(t *testing.T) {
+	metadata, err := annotation.NewMetadata(generatedRecords...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, attribute := range metadata.Usages()[0].Attributes {
+		if attribute.Name == annotation.ValueAttribute {
+			value, ok := attribute.Value.Scalar()
+			if !ok || value != "admin" || !attribute.Present || attribute.Origin != annotation.SuppliedOrigin {
+				t.Fatalf("implicit value lost after generation: %#v", attribute)
+			}
+			return
+		}
+	}
+	t.Fatal("generated metadata dropped implicit value")
+}

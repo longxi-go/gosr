@@ -147,5 +147,6 @@ func (f *SourceFile) compileSchema(
 		result.fields[attribute.Name] = fieldType
 		result.fieldNames[attribute.Name] = field.Names[0].Name
 	}
+	result.addImplicitValue()
 	return result, nil
 }

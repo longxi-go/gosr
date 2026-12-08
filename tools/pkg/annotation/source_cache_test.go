@@ -57,7 +57,7 @@ func checkedSourceFixture(t *testing.T) (string, []*packages.Package) {
 func parseCachedSchema(t *testing.T, compiler *annotation.SourceCompiler, dir string) {
 	t.Helper()
 	file, comments := parseSource(t, compiler, dir, `package app
-// +at:annotation:example.com/source/defs.Cached
+// +at:custom:example.com/source/defs.Cached
 type App struct{}
 `)
 	usages, err := file.Parse(comments, core.StructTarget)
@@ -84,7 +84,7 @@ func TestSourceScopesReuseCheckedGraphAndIsolateInputs(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	noisy := compiler.Scope()
 	file, comments := parseSource(t, noisy, dir, `package app
-// +at:annotation:example.com/source/other.Other
+// +at:custom:example.com/source/other.Other
 type OtherApp struct{}
 `)
 	if _, err := file.Parse(comments, core.StructTarget); err != nil {
@@ -192,7 +192,7 @@ func TestSourceScopesHonorCancellationOnCacheHits(t *testing.T) {
 	parseCachedSchema(t, compiler.Scope(), dir)
 	scope := compiler.Scope()
 	file, comments := parseSource(t, scope, dir, `package app
-// +at:annotation:example.com/source/defs.Cached
+// +at:custom:example.com/source/defs.Cached
 type App struct{}
 `)
 	cancel()
@@ -225,7 +225,7 @@ func TestSourceScopesPreserveFieldDeclarationUniverse(t *testing.T) {
 	// dependency. Field positions must use their own universe's file set.
 	for _, name := range []string{"first", "second"} {
 		scope := compiler.Scope()
-		source := "package app\n// +at:annotation:example.com/source/" + name + ".Schema\ntype App struct{}\n"
+		source := "package app\n// +at:custom:example.com/source/" + name + ".Schema\ntype App struct{}\n"
 		file, comments := parseSource(t, scope, dir, source)
 		if _, err := file.Parse(comments, core.StructTarget); err != nil {
 			t.Fatal(err)
@@ -264,7 +264,7 @@ func TestSourceCompilerSnapshotsCallerOverlay(t *testing.T) {
 	}
 	overlay[path][0] = '!'
 	overlay[path] = []byte("invalid caller mutation")
-	file, group := parseSource(t, compiler.Scope(), dir, "package app\n// +at:annotation:example.com/source/defs.Audited:label=x\ntype Service struct{}")
+	file, group := parseSource(t, compiler.Scope(), dir, "package app\n// +at:custom:example.com/source/defs.Audited:label=x\ntype Service struct{}")
 	if _, err := file.Parse(group, core.StructTarget); err != nil {
 		t.Fatalf("caller overlay mutated cache selection: %v", err)
 	}

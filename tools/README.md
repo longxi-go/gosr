@@ -45,10 +45,15 @@ attribute, target and duplicate validation. Frameworks add namespace/name bindin
 `Builtins`; several definition packages may share a namespace. Conflicting bindings
 are rejected. File-local
 `+annotation:import:alias=audit,path="example.com/project/audit"` adds an explicit
-schema package reference; `+at:audit.Audited` applies its named struct schema.
+schema package reference; `+at:custom:audit.Audited` applies its named struct schema.
 Builtin shorthand, explicit aliases and full references share canonical identity
-and duplicate validation. An explicit reference needs no builtin registration;
-unknown short names do not trigger package searches.
+and duplicate validation. All applications require `+at:<namespace>:<reference>`.
+Custom references use `custom` without builtin registration. A bare name resolves
+only within the current Go package; explicit aliases, including `self`, remain
+ordinary file-local bindings. The name `self` has no implicit meaning. Explicit
+framework references must match their registered namespace. Unknown short names do not
+trigger package searches. Schemas without a declared `value` attribute receive
+optional string metadata, not a generated Go field.
 
 Call `File(fset, astFile)` once for a source file, then `Parse(docGroup, target)`
 for its declarations. Targets are semantic sites: struct, interface, function,

@@ -29,24 +29,21 @@ import (
 
 const (
 	currentPackagePattern         = "."
-	missingTypePositionMessage    = "local type references require file source positions"
+	missingSourcePositionMessage  = "local references require file source positions"
 	unresolvedLocalPackageMessage = "cannot resolve local type package"
 )
 
 func (f *SourceFile) siblingType(name string) (bool, error) {
-	if f.fset == nil {
-		return false, nil
+	directory, err := f.sourceDirectory()
+	if err != nil || directory == "" {
+		return false, err
 	}
-	filename := f.fset.Position(f.ast.Pos()).Filename
-	if filename == "" {
-		return false, nil
-	}
-	if pkg := f.compiler.cache.directories[filepath.Dir(filename)]; pkg != nil {
+	if pkg := f.compiler.cache.directories[directory]; pkg != nil {
 		_, exists := pkg.Types.Scope().Lookup(name).(*types.TypeName)
 		return exists, nil
 	}
 	config := f.compiler.packageConfig(packages.NeedName | packages.NeedFiles)
-	config.Dir = filepath.Dir(filename)
+	config.Dir = directory
 	loaded, err := packageload.Load(config, currentPackagePattern)
 	if err != nil {
 		return false, err
@@ -81,10 +78,13 @@ func (f *SourceFile) siblingType(name string) (bool, error) {
 }
 
 func (f *SourceFile) localTypePackage() (*types.Package, error) {
-	if f.fset == nil {
-		return nil, errors.New(missingTypePositionMessage)
+	directory, err := f.sourceDirectory()
+	if err != nil {
+		return nil, err
 	}
-	directory := filepath.Dir(f.fset.Position(f.ast.Pos()).Filename)
+	if directory == "" {
+		return nil, errors.New(missingSourcePositionMessage)
+	}
 	if pkg := f.compiler.cache.directories[directory]; pkg != nil {
 		return pkg.Types, nil
 	}
@@ -105,4 +105,22 @@ func (f *SourceFile) localTypePackage() (*types.Package, error) {
 		return nil, err
 	}
 	return pkg.Types, nil
+}
+
+// sourceDirectory uses the physical input file, not a //line diagnostic filename:
+// changing diagnostic coordinates must never change a reference's Go package.
+// Relative parser filenames belong to the compiler's invocation directory, which
+// may differ from the process directory. An empty result means no file context.
+func (f *SourceFile) sourceDirectory() (string, error) {
+	if f.fset == nil {
+		return "", nil
+	}
+	filename := f.fset.PositionFor(f.ast.Pos(), false).Filename
+	if filename == "" {
+		return "", nil
+	}
+	if !filepath.IsAbs(filename) {
+		filename = filepath.Join(f.compiler.options.Dir, filename)
+	}
+	return filepath.Abs(filepath.Dir(filename))
 }

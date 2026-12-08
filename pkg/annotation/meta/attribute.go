@@ -29,8 +29,9 @@ const AttributeName = "Attribute"
 // +at:annotation:meta.Definition
 // +at:annotation:meta.Target={field}
 type Attribute struct {
-	// Name declares the external key; only the explicit name value opts into
-	// whole-value shorthand. Go field names never imply an external property.
+	// Name declares the external key. Naming it value supplies typed Go storage
+	// for whole-value shorthand, replacing the implicit metadata-only property.
+	// Go field names never imply an external property.
 	//
 	// +at:annotation:meta.Attribute:name=name
 	Name string

@@ -34,9 +34,12 @@
 框架通过 `Builtins` 添加
 命名空间／名称绑定。同一命名空间允许包含多个包的定义，冲突绑定会被拒绝。
 文件内的 `+annotation:import:alias=audit,path="example.com/project/audit"` 增加显式 Schema
-包引用，`+at:audit.Audited` 使用该包的 `Audited` 注解。
+包引用，`+at:custom:audit.Audited` 使用该包的 `Audited` 注解。
 内置简写、显式别名和全限定引用按同一包路径／类型身份进行重复检查。
-显式引用无须注册为内置定义；未知简写不会触发包搜索。
+所有注解用法均须采用 `+at:命名空间:注解引用`。自定义引用统一使用 `custom`，无须内置注册；
+不限定包的名称只查当前 Go 包；`self` 等显式别名仍按文件内导入解析，`self` 没有隐式含义。
+框架注解的显式引用必须属于对应命名空间的注册目录。未知简写不会触发包搜索。
+未声明 `value` 的 Schema 获得可选的字符串元数据，不增加 Go 字段。
 
 对每个源文件调用 `File(fset, astFile)`，再为其声明调用 `Parse(docGroup, target)`。
 目标按语义区分结构体、接口、函数、方法或字段。

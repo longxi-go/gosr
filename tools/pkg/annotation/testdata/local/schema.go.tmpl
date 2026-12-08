@@ -1,0 +1,8 @@
+package app
+
+// Audited is local to the application package, despite its unrelated package name.
+// +at:annotation:Definition
+// +at:annotation:Target={struct}
+type Audited struct{}
+
+type Ordinary struct{}

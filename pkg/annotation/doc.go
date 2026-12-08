@@ -14,11 +14,14 @@
 
 // Package annotation defines portable source metadata independent of a compiler
 // or runtime. Canonical package/type identities let tools compare qualified and
-// shorthand usages without assigning semantic meaning to a namespace spelling.
+// shorthand usages. Applications require a namespace; developer schemas use
+// custom with a current-package name or explicit package reference. Namespace
+// spellings do not change identity.
 //
 // Definitions describe schemas; usages preserve supplied state, effective values
 // and source positions. A missing value, an explicit zero and a defaulted zero
-// remain distinct. Attribute types come from schema Go fields, not meta strings.
+// remain distinct. Explicit attribute types come from schema Go fields. An
+// undeclared value is optional string metadata without a Go struct field.
 // The tools module owns source resolution and Go type checking; consumers own
 // domain semantics such as construction or property binding. No application code
 // is executed by these data contracts, and metadata does not register a runtime

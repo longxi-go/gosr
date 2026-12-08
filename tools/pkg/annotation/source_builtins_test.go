@@ -35,9 +35,7 @@ func TestBuiltinReferenceForms(t *testing.T) {
 	for _, reference := range []string{
 		"ioc:Audited",
 		"ioc:review.Audited",
-		"review.Audited",
 		"ioc:example.com/source/defs.Audited",
-		"example.com/source/defs.Audited",
 	} {
 		t.Run(reference, func(t *testing.T) {
 			compiler, err := annotation.NewSourceCompiler(context.Background(), annotation.SourceOptions{
@@ -74,7 +72,7 @@ type Service struct{}
 func TestBuiltinAliasesCannotBypassDuplicates(t *testing.T) {
 	dir := sourceFixture(t)
 	for _, second := range []string{
-		"review.Audited",
+		"ioc:review.Audited",
 		"ioc:example.com/source/defs.Audited",
 		"framework:Audited",
 	} {
@@ -256,8 +254,8 @@ type Service struct{}
 func TestExplicitReferencesDoNotRequireBuiltinRegistration(t *testing.T) {
 	dir := sourceFixture(t)
 	for _, reference := range []string{
-		"framework:review.Audited",
-		"framework:example.com/source/defs.Audited",
+		"custom:review.Audited",
+		"custom:example.com/source/defs.Audited",
 	} {
 		t.Run(reference, func(t *testing.T) {
 			compiler, err := annotation.NewSourceCompiler(context.Background(), annotation.SourceOptions{
@@ -279,7 +277,7 @@ type Service struct{}
 			if len(usages) != 1 || usages[0].Definition.PackagePath != "example.com/source/defs" {
 				t.Fatalf("explicit reference = %#v", usages)
 			}
-			source = strings.Replace(source, "type Service", "// +at:review.Audited:label=other\ntype Service", 1)
+			source = strings.Replace(source, "type Service", "// +at:custom:review.Audited:label=other\ntype Service", 1)
 			file, group = parseSource(t, compiler, dir, source)
 			if _, err := file.Parse(group, core.StructTarget); err == nil || !strings.Contains(err.Error(), "duplicate annotation") {
 				t.Fatalf("explicit namespaces changed canonical duplicate rules: %v", err)

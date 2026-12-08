@@ -41,7 +41,7 @@ const (
 	conflictingImportAliasPrefix        = "annotation import alias conflicts with Go import "
 	unknownAnnotationNamespaceFormat    = "unknown annotation namespace %s"
 	unresolvedAnnotationAliasFormat     = "unresolved annotation alias %s"
-	unqualifiedAnnotationFormat         = "annotation reference %s requires a namespace or explicit package"
+	requiredNamespaceFormat             = "annotation namespace is required in %q"
 	annotationFormat                    = "%s: annotation: %s"
 )
 
@@ -138,32 +138,22 @@ func (c *SourceCompiler) sourceFile(fs *token.FileSet, file *ast.File) (*SourceF
 
 func (f *SourceFile) identity(reference string) (core.Identity, error) {
 	namespace, qualified, hasNamespace := strings.Cut(reference, string(namespaceSeparator))
-	path := ""
-	if hasNamespace {
-		if !token.IsIdentifier(namespace) || namespace == blankIdentifier {
-			return core.Identity{}, fmt.Errorf(invalidNamespaceFormat, namespace)
-		}
-	} else {
-		qualified = reference
+	if !hasNamespace || strings.ContainsAny(namespace, string(qualifierSeparator)+string(packageSeparator)) {
+		return core.Identity{}, fmt.Errorf(requiredNamespaceFormat, reference)
 	}
-	name := qualified
-	// Qualified references choose an explicit path or annotation alias. Only
-	// unqualified names use the registered namespace catalog.
-	if prefix, member, found := strings.CutLast(qualified, string(qualifierSeparator)); found {
-		name = member
-		if strings.ContainsRune(prefix, packageSeparator) {
-			path = prefix
-		} else {
-			path = f.aliases[prefix]
-			if path == "" {
-				return core.Identity{}, fmt.Errorf(unresolvedAnnotationAliasFormat, prefix)
-			}
-		}
-	} else if !hasNamespace {
-		return core.Identity{}, fmt.Errorf(unqualifiedAnnotationFormat, reference)
-	} else {
-		if f.compiler.builtins[namespace] == nil {
-			return core.Identity{}, fmt.Errorf(unknownAnnotationNamespaceFormat, namespace)
+	if !token.IsIdentifier(namespace) || namespace == blankIdentifier {
+		return core.Identity{}, fmt.Errorf(invalidNamespaceFormat, namespace)
+	}
+	if namespace != core.CustomNamespace && f.compiler.builtins[namespace] == nil {
+		return core.Identity{}, fmt.Errorf(unknownAnnotationNamespaceFormat, namespace)
+	}
+	// Framework short names resolve through catalogs; a custom short name
+	// resolves only in the declaring file's Go package, without import fallback.
+	prefix, name, qualifiedReference := strings.CutLast(qualified, string(qualifierSeparator))
+	if !qualifiedReference {
+		name = qualified
+		if namespace == core.CustomNamespace {
+			return f.localAnnotationIdentity(name)
 		}
 		identity, ok := f.compiler.builtins[namespace][name]
 		if !ok {
@@ -171,11 +161,21 @@ func (f *SourceFile) identity(reference string) (core.Identity, error) {
 		}
 		return identity, nil
 	}
+	path := prefix
+	if !strings.ContainsRune(prefix, packageSeparator) {
+		path = f.aliases[prefix]
+		if path == "" {
+			return core.Identity{}, fmt.Errorf(unresolvedAnnotationAliasFormat, prefix)
+		}
+	}
 	identity := core.Identity{
 		PackagePath: path,
 		Name:        name,
 	}
 	if err := identity.Validate(); err != nil {
+		return core.Identity{}, err
+	}
+	if err := f.compiler.builtins.validateReference(namespace, identity); err != nil {
 		return core.Identity{}, err
 	}
 	return identity, nil

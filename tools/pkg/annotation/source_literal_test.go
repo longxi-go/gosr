@@ -81,7 +81,7 @@ func TestSourceLiteralDelimiters(t *testing.T) {
 		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			marker := "+at:audit.Audited:label="
+			marker := "+at:custom:audit.Audited:label="
 			if test.shorthand {
 				marker = "+at:ioc:Qualifier="
 			}

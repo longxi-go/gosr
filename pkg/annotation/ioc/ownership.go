@@ -40,7 +40,8 @@ type Scope struct {
 
 // Lazy defers singleton creation until lookup without changing its scope. A
 // consumer rejects incompatible Start or lifecycle/event-wide listener contracts.
-// Without this flag a singleton is eager; the flag accepts no attributes.
+// Without this flag a singleton is eager. Its implicit string value is metadata
+// only and does not control lazy initialization.
 //
 // +at:annotation:meta.Definition
 // +at:annotation:meta.Target={function,struct}

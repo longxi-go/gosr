@@ -15,12 +15,15 @@
 package annotation
 
 const (
+	// CustomNamespace groups developer-defined annotations, including local names.
+	CustomNamespace = "custom"
 	// PackagePath owns the canonical source contract namespace.
 	PackagePath = "github.com/longxi-go/gosr/pkg/annotation"
 	// TypeRefTypeName identifies fields carrying semantic type intent.
 	TypeRefTypeName = "TypeRef"
 	// StaticLiteralTypeName identifies bootstrap metadata defaults.
 	StaticLiteralTypeName = "StaticLiteral"
-	// ValueAttribute is the grammar's explicit whole-value shorthand key.
+	// ValueAttribute is the canonical key for whole-value shorthand. Schemas
+	// without an explicit declaration expose it as optional string metadata.
 	ValueAttribute = "value"
 )

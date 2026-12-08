@@ -112,20 +112,22 @@ func (c *SourceCompiler) materializedUsage(options MaterializeOptions, usage cor
 		view.Sources = append(view.Sources, positionExpression(options.Imports, position))
 		view.PositionType = positionType(options.Imports)
 	}
-	// 3. Concrete readers omit absent fields to preserve Go zero values. Usage
-	// readers retain every attribute and its independent origin/presence state.
+	// 3. Concrete readers assign only declared Go fields. Implicit value belongs
+	// exclusively to metadata; emitting it would invent a nonexistent struct field.
+	// Usage readers retain every attribute and its independent presence/origin.
 	for _, attribute := range usage.Attributes {
 		fieldType, exists := schema.fields[attribute.Name]
 		if !exists {
 			return materializedView{}, fmt.Errorf(unknownMaterializedAttributeFormat, attribute.Name)
 		}
-		if attribute.Origin != core.AbsentOrigin {
+		fieldName, declared := schema.fieldNames[attribute.Name]
+		if declared && attribute.Origin != core.AbsentOrigin {
 			literal, err := materializedLiteral(options, fieldType, attribute.Value)
 			if err != nil {
 				return materializedView{}, fmt.Errorf(annotationFormat, schema.definition.Position, err)
 			}
 			view.Fields = append(view.Fields, materializedField{
-				Name:  schema.fieldNames[attribute.Name],
+				Name:  fieldName,
 				Value: literal,
 			})
 		}

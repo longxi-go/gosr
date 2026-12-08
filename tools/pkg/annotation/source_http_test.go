@@ -90,7 +90,12 @@ func TestStandardHTTPBuiltinSpellings(t *testing.T) {
 			core.MethodTarget,
 		},
 	} {
-		for _, reference := range []string{"http:" + test.short, "http:" + test.canonical, "routes." + test.canonical, "http:routes." + test.canonical, "github.com/longxi-go/gosr/pkg/annotation/http." + test.canonical} {
+		for _, reference := range []string{
+			"http:" + test.short,
+			"http:" + test.canonical,
+			"http:routes." + test.canonical,
+			"http:github.com/longxi-go/gosr/pkg/annotation/http." + test.canonical,
+		} {
 			t.Run(reference, func(t *testing.T) {
 				source := "package app\n// +annotation:import:alias=routes,path=\"github.com/longxi-go/gosr/pkg/annotation/http\"\n// +at:" + reference + test.attributes + "\ntype Endpoint struct{}\n"
 				file, group := parseSource(t, compiler, dir, source)
@@ -126,7 +131,7 @@ func TestStandardHTTPAliasesRetainSchemaValidation(t *testing.T) {
 		},
 		{
 			"duplicate alias reference",
-			"// +at:http:Request:path=\"/one\"\n// +at:routes.RequestMapping:path=\"/two\"",
+			"// +at:http:Request:path=\"/one\"\n// +at:http:routes.RequestMapping:path=\"/two\"",
 			"duplicate annotation",
 			core.StructTarget,
 		},

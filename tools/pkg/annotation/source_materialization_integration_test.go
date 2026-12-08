@@ -67,7 +67,7 @@ func TestSameNamedSchemasInDifferentPackagesRemainDistinct(t *testing.T) {
 	}
 	writeTestFile(t, filepath.Join(dir, "other", "defs.go"), strings.Replace(string(data), "default=\"orders\"", "default=\"other\"", 1))
 	source = strings.Replace(source, "// +annotation:import:path=\"example.com/source/defs\"", "// +annotation:import:path=\"example.com/source/defs\"\n// +annotation:import:alias=other,path=\"example.com/source/other\"", 1)
-	source = strings.Replace(source, "type Service", "// +at:other.Audited\ntype Service", 1)
+	source = strings.Replace(source, "type Service", "// +at:custom:other.Audited\ntype Service", 1)
 	writeTestFile(t, filepath.Join(dir, "app.go"), source)
 	checks, err := os.ReadFile("testdata/materialization/distinct_test.go.tmpl")
 	if err != nil {

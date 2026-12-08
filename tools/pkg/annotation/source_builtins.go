@@ -27,6 +27,7 @@ import (
 )
 
 const (
+	reservedNamespaceFormat        = "annotation namespace %q is reserved for developer-defined annotations"
 	invalidNamespaceFormat         = "invalid annotation namespace %q"
 	invalidBuiltinFormat           = "invalid builtin annotation %s:%s: %w"
 	conflictingBuiltinFormat       = "conflicting builtin annotation %s:%s: %s.%s and %s.%s"
@@ -48,6 +49,9 @@ func newBuiltinRegistry(additional []core.Builtin) (builtinRegistry, error) {
 	for _, binding := range bindings {
 		if !token.IsIdentifier(binding.Namespace) || binding.Namespace == blankIdentifier {
 			return nil, fmt.Errorf(invalidNamespaceFormat, binding.Namespace)
+		}
+		if binding.Namespace == core.CustomNamespace {
+			return nil, fmt.Errorf(reservedNamespaceFormat, binding.Namespace)
 		}
 		definition := binding.Definition
 		if err := definition.Validate(); err != nil {

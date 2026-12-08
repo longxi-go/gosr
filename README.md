@@ -72,8 +72,12 @@ source compiler resolves comments such as `+at:ioc:Component` and
 `+at:props:ConfigurationProperties:prefix="service"` into canonical typed usages.
 It preserves supplied, defaulted and absent values independently of Go zero values.
 Framework builtins support namespace/name shorthand, file-local aliases and full
-package/type references with the same identity. Custom schemas use explicit
-`+annotation:import` bindings or full references. `pkg/annotation/http` declares
+package/type references with the same identity. Every application uses `+at:<namespace>:<reference>`, including explicit
+references. Developer-defined annotations use `custom`, for example
+`+at:custom:Audited="payment"` for the current Go package. Cross-package
+references use file-local imports or full package paths. Every schema supports a `value` attribute: without an
+explicit declaration it is optional string metadata with no Go struct field.
+`Reference="payment"` abbreviates `Reference:value="payment"`. `pkg/annotation/http` declares
 portable Controller and request-mapping schemas in the `http` namespace.
 `+at:http:Request` and `+at:http:Get` abbreviate `RequestMapping` and `GetMapping`;
 full names remain valid. HTTP processing and backend integration belong to

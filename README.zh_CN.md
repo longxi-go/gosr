@@ -65,7 +65,11 @@ var _ ordered.Ordered = Audit{}
 等注释解析为注解用法，以包路径和类型名标识定义，并保留类型化属性值。
 显式输入、默认值和缺失状态独立于 Go 零值保存。
 框架内置注解支持命名空间／名称简写、文件内别名和全限定引用，三者采用相同的定义身份。
-自定义 Schema 通过 `+annotation:import` 绑定或全限定名引用。
+所有注解用法必须采用 `+at:命名空间:注解引用`，显式引用也必须保留命名空间。
+开发者自定义注解统一使用 `custom`。`+at:custom:Audited="payment"` 引用当前 Go 包中的定义，
+跨包引用通过文件内导入别名或完整包路径定位。每个 Schema 均支持 `value` 属性；
+未显式声明时，它是可选的字符串元数据，不对应 Go 结构体字段。
+`注解引用="payment"` 是 `注解引用:value="payment"` 的简写。
 `pkg/annotation/http` 声明 `http` 命名空间下的 Controller 与请求映射注解；
 `+at:http:Request`、`+at:http:Get` 分别简写 `RequestMapping`、`GetMapping`，也支持完整名称。
 HTTP 处理和后端集成由使用方实现。

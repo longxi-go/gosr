@@ -24,6 +24,12 @@ loading and Go type checking belong to the separately versioned tools module.
 
 ## References and file scope
 
+Every application MUST use `+at:<namespace>:<reference>`. Framework definitions
+use a registered namespace; developer-defined annotations MUST use `custom` with
+a current-package name, file-local package alias or full package/type reference.
+Namespaces cannot be omitted, including on explicit references. `+annotation:import` is an import
+directive, not an application, and retains its separate syntax.
+
 Write each application on its own `//` line in the declaration's doc comment:
 
 ```go
@@ -53,9 +59,15 @@ packages expose `Builtins()` to supply their bindings. A repeated identical bind
 is accepted; conflicting identities for one namespace/name are rejected before
 source analysis. Unknown short names never trigger dependency searches.
 
-Explicit aliases and full references remain available for builtins and custom
-schemas. A custom definition needs no builtin registration when referenced
-explicitly. Generators processing the same source must use the same additional
+Explicit aliases and full references retain their namespace. For custom
+schemas, `+at:custom:Audited` resolves only within the source file's Go package.
+Cross-package references use `+at:custom:audit.Audited` or
+`+at:custom:example.com/project/audit.Audited`; no builtin registration is required.
+The compiler obtains the current package import path from Go package loading;
+package names and directory names do not determine canonical identity. A missing
+local definition is an error, without fallback to aliases, catalogs or dependencies.
+The `custom` namespace does not accept builtin catalog bindings. Framework references must resolve to an identity registered in their
+namespace, even when written through an alias or full path. Generators processing the same source must use the same additional
 catalogs when that source contains framework shorthand. Registering a catalog
 neither loads unused definitions nor activates domain behavior.
 
@@ -73,21 +85,25 @@ func NewService() *Service {
 }
 ```
 
-`+at:ioc:Bean`, `+at:ioc:defs.Bean`, `+at:defs.Bean`,
-`+at:ioc:github.com/longxi-go/gosr/pkg/annotation/ioc.Bean` and
-`+at:github.com/longxi-go/gosr/pkg/annotation/ioc.Bean` resolve to the same
+`+at:ioc:Bean`, `+at:ioc:defs.Bean` and
+`+at:ioc:github.com/longxi-go/gosr/pkg/annotation/ioc.Bean` resolve to the same
 package-path/type identity with this binding. Aliases never change property or
 duplicate validation. An explicit unresolved alias is an error; tools do not scan
 packages by short name or substitute a builtin after alias resolution fails.
+
+`self` and `this` are ordinary aliases, not reserved names. A developer may write
+`+annotation:import:alias=self,path="example.com/project/audit"` and use
+`+at:custom:self.Audited`, including when that package is the current package.
+Without that import, `self.Audited` is unresolved; use `+at:custom:Audited` for an
+import-free local reference. All forms share canonical identity and duplicate checks.
 
 `+annotation:import:alias=...,path="..."` applies only to its file, regardless of
 its position within that file. Paths must be quoted. Omitting `alias` uses the referenced package’s declared name, not the last path segment. Duplicate aliases and
 conflicts with ordinary Go imports are errors. Comment imports do not replace Go
 imports needed for compiled field types, and ordinary Go imports alone do not
 bind an annotation-schema alias. Unknown schemas, attributes and builtin shorthand
-produce diagnostics rather than being silently ignored. Explicit references may
-carry an unregistered namespace; its spelling must be a nonblank Go identifier
-and does not change the referenced schema identity.
+produce diagnostics rather than being silently ignored. Unknown namespaces and references placed in the wrong namespace are errors.
+Namespace and alias spellings do not change canonical schema identity.
 
 ## Define a schema
 
@@ -119,15 +135,39 @@ For a schema package `example.com/project/audit`, applications can use:
 
 ```go
 // +annotation:import:alias=audit,path="example.com/project/audit"
-// +at:audit.Audited="payment"
-// +at:audit.Audited:value="delivery",enabled=true,tags={"orders","outbound"}
+// +at:custom:audit.Audited="payment"
+// +at:custom:audit.Audited:value="delivery",enabled=true,tags={"orders","outbound"}
 type Service struct{}
 ```
 
-Only an attribute explicitly named `value` permits whole-value shorthand.
-`+at:ioc:Scope=singleton` and `+at:ioc:Scope:value=singleton` are equivalent.
-Neither a single field nor a Go field named `Value` enables shorthand by itself.
-Flags such as `Primary` have no attributes and reject `=false`.
+### Value shorthand and implicit metadata
+
+Every schema supports an attribute named `value`.
+`+at:custom:security.RequiresRole="admin"` and
+`+at:custom:security.RequiresRole:value="admin"` are equivalent.
+
+If no field declares `name=value`, the source compiler appends an optional string
+attribute with no default. Its value, supplied state and source position are
+retained in `Usage.Attributes` and runtime `MetadataContext.Usages()`. Omitting it
+retains absence; an explicit empty string remains supplied. It does not add a Go
+field or become the value of another declared attribute.
+
+```go
+package security
+
+// +at:annotation:Definition
+// +at:annotation:Target={method}
+type RequiresRole struct{}
+```
+
+An explicit `name=value` declaration replaces the implicit attribute and keeps
+its Go type, requiredness and default. For example, `Order.Value` is an integer,
+so `+at:ioc:Order=100` is validated as an integer. A schema requiring direct typed
+access through `.Value` must declare that field with `Attribute:name=value`.
+
+Marker annotations such as `Primary` and `Lazy` retain presence-based semantics.
+Their implicit string metadata does not disable them or become a Bean selector.
+`Bean="service"` likewise supplies metadata; Bean naming uses `Bean:name="service"`.
 
 ### Core meta definitions
 

@@ -41,7 +41,7 @@ func TestSourceVendorSelection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	file, group := parseSource(t, compiler, dir, "package app\n// +annotation:import:alias=audit,path=\"example.com/schemas\"\n// +at:audit.Audited:label=x\ntype Service struct{}")
+	file, group := parseSource(t, compiler, dir, "package app\n// +annotation:import:alias=audit,path=\"example.com/schemas\"\n// +at:custom:audit.Audited:label=x\ntype Service struct{}")
 	if _, err := file.Parse(group, core.StructTarget); err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +61,7 @@ func TestSourceDependencyInputsExcludeOwnedPackageAndRemainDetached(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	file, group := parseSource(t, compiler, dir, "package app\n// +annotation:import:alias=audit,path=\"example.com/source/defs\"\n// +at:audit.Audited:label=x\ntype Service struct{}")
+	file, group := parseSource(t, compiler, dir, "package app\n// +annotation:import:alias=audit,path=\"example.com/source/defs\"\n// +at:custom:audit.Audited:label=x\ntype Service struct{}")
 	if _, err := file.Parse(group, core.StructTarget); err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +98,7 @@ func TestSourceSamePackageBootstrapAndSchemaErrors(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	file, group := parseSource(t, compiler, dir, "package app\n// +annotation:import:alias=local,path=\"example.com/source\"\n// +at:local.Audited:label=x\ntype Service struct{}")
+	file, group := parseSource(t, compiler, dir, "package app\n// +annotation:import:alias=local,path=\"example.com/source\"\n// +at:custom:local.Audited:label=x\ntype Service struct{}")
 	if _, err := file.Parse(group, core.StructTarget); err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +115,7 @@ func TestSourceSamePackageBootstrapAndSchemaErrors(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	file, group = parseSource(t, compiler, dir, "package app\n// +annotation:import:alias=local,path=\"example.com/source\"\n// +at:local.Audited:label=x\ntype Service struct{}")
+	file, group = parseSource(t, compiler, dir, "package app\n// +annotation:import:alias=local,path=\"example.com/source\"\n// +at:custom:local.Audited:label=x\ntype Service struct{}")
 	if _, err := file.Parse(group, core.StructTarget); err == nil {
 		t.Fatal("invalid schema hidden by bootstrap tolerance")
 	}
@@ -144,7 +144,7 @@ func TestSourceOverlayWorkspaceAndTransitiveTypes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	file, group := parseSource(t, compiler, dir, "package app\n// +annotation:import:alias=audit,path=\"example.com/source/defs\"\n// +at:audit.Audited:label=x\ntype Service struct{}")
+	file, group := parseSource(t, compiler, dir, "package app\n// +annotation:import:alias=audit,path=\"example.com/source/defs\"\n// +at:custom:audit.Audited:label=x\ntype Service struct{}")
 	usages, err := file.Parse(group, core.StructTarget)
 	if err != nil {
 		t.Fatal(err)
@@ -197,7 +197,7 @@ func TestSourceReadonlyOverridesMutatingGoFlags(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	file, group := parseSource(t, compiler, dir, "package app\n// +annotation:import:alias=audit,path=\"example.com/schemas\"\n// +at:audit.Audited:label=x\ntype Service struct{}")
+	file, group := parseSource(t, compiler, dir, "package app\n// +annotation:import:alias=audit,path=\"example.com/schemas\"\n// +at:custom:audit.Audited:label=x\ntype Service struct{}")
 	_, _ = file.Parse(group, core.StructTarget)
 	if err := compiler.VerifySources([]annotation.SourceSnapshot{
 		{
@@ -231,7 +231,7 @@ func TestSourceDependencyIncludesAliasDeclaration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	file, group := parseSource(t, compiler, dir, "package app\n// +annotation:import:alias=audit,path=\"example.com/source/defs\"\n// +at:audit.Audited:label=x\ntype Service struct{}")
+	file, group := parseSource(t, compiler, dir, "package app\n// +annotation:import:alias=audit,path=\"example.com/source/defs\"\n// +at:custom:audit.Audited:label=x\ntype Service struct{}")
 	if _, err := file.Parse(group, core.StructTarget); err != nil {
 		t.Fatal(err)
 	}

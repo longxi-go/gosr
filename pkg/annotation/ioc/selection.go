@@ -52,7 +52,8 @@ type Expose struct {
 
 // Primary resolves single or optional dependency ambiguity only when exactly one
 // matching candidate is primary. Collection selection keeps all matches. Its
-// absence means false; this flag accepts no attributes or false-valued shorthand.
+// absence means false. Its implicit string value is metadata only and cannot
+// disable the flag or choose a candidate.
 //
 // +at:annotation:meta.Definition
 // +at:annotation:meta.Target={function,struct}

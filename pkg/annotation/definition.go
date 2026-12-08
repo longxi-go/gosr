@@ -44,8 +44,10 @@ func (a Attribute) Required() bool {
 }
 
 // Definition describes a schema, separate from any application of that schema.
-// Targets and attributes are explicit and do not inherit through Go embedding.
-// The external attribute name "value" alone permits whole-value shorthand.
+// Targets and declared attributes do not inherit through Go embedding. Source
+// compilers append optional string metadata named "value" when no explicit value
+// attribute exists. That implicit attribute has no default and no Go struct field.
+// An explicit value declaration retains its type, presence policy and default.
 // Source tools own construction and consumers must not mutate shared definitions.
 type Definition struct {
 	Identity   Identity

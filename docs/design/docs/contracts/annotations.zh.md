@@ -24,6 +24,10 @@ flowchart TB
 
 每条注解在声明的文档注释中独占一行 `//`：
 
+所有注解用法必须采用 `+at:命名空间:注解引用`。框架注解使用已注册的命名空间；
+开发者自定义注解必须使用 `custom`，可通过当前包类型名、文件内包别名或完整包路径引用定义。
+显式引用也不能省略命名空间。`+annotation:import` 属于导入指令，保留独立语法。
+
 ```go
 // +at:ioc:Component
 // +at:props:ConfigurationProperties:prefix="service"
@@ -53,6 +57,15 @@ type Configuration struct{}
 多个生成器处理同一份含有框架简写的源码时，必须配置相同的附加目录。
 注册目录本身不加载未使用的定义，也不启用对应的领域行为。
 
+`+at:custom:Audited` 只查当前文件所属 Go 包中的 `Audited`。编译器通过 Go 包加载
+获得规范包路径，不从包名或目录名称推断。当前包找不到定义即报错，不回退到导入别名、
+内置目录或其他依赖包。跨包可使用 `+at:custom:audit.Audited` 或完整包路径引用。
+
+`self`、`this` 均不是保留名称。开发者可以显式声明
+`+annotation:import:alias=self,path="example.com/project/audit"` 并使用
+`+at:custom:self.Audited`，目标也可以是当前包。不声明导入时，`self.Audited` 无法解析；
+同包免导入写法为 `+at:custom:Audited`。这些写法共用规范身份和重复检查。
+
 显式注解导入在一个源文件内绑定别名：
 
 ```go
@@ -67,9 +80,8 @@ func NewService() *Service {
 }
 ```
 
-在此绑定下，`+at:ioc:Bean`、`+at:ioc:defs.Bean`、`+at:defs.Bean`、
-`+at:ioc:github.com/longxi-go/gosr/pkg/annotation/ioc.Bean` 和
-`+at:github.com/longxi-go/gosr/pkg/annotation/ioc.Bean` 都解析为同一个包路径／类型身份。
+在此绑定下，`+at:ioc:Bean`、`+at:ioc:defs.Bean` 和
+`+at:ioc:github.com/longxi-go/gosr/pkg/annotation/ioc.Bean` 都解析为同一个包路径／类型身份。
 别名不改变属性校验或重复检查。显式别名解析失败即报错；工具不按短名称扫描包，
 别名解析失败后也不会改用内置定义。
 
@@ -77,8 +89,9 @@ func NewService() *Service {
 路径必须加引号。省略 `alias` 时采用目标包实际声明的包名，与路径最后一段无关；
 重复别名或与普通 Go 导入冲突会报错。
 注释导入不能替代编译字段类型所需的 Go 导入；普通 Go 导入本身也不会绑定注解 Schema 别名。
-未知 Schema、属性或内置简写均产生诊断，不会被静默忽略。显式引用可以带有未注册的
-命名空间；其拼写必须是非空白的 Go 标识符，不影响所引用的 Schema 身份。
+未知 Schema、属性、命名空间或内置简写均产生诊断。框架注解的显式引用也必须
+属于对应命名空间的注册目录；不能通过更换前缀改变归属。`custom` 专用于自定义定义的
+引用，不允许注册内置目录绑定。命名空间和别名均不改变 Schema 的规范身份。
 
 ## 定义 Schema
 
@@ -109,15 +122,37 @@ Schema 包为 `example.com/project/audit` 时，用法如下：
 
 ```go
 // +annotation:import:alias=audit,path="example.com/project/audit"
-// +at:audit.Audited="payment"
-// +at:audit.Audited:value="delivery",enabled=true,tags={"orders","outbound"}
+// +at:custom:audit.Audited="payment"
+// +at:custom:audit.Audited:value="delivery",enabled=true,tags={"orders","outbound"}
 type Service struct{}
 ```
 
-只有显式命名为 `value` 的属性允许整体值简写。
-`+at:ioc:Scope=singleton` 与 `+at:ioc:Scope:value=singleton` 等价。
-只有一个字段，或 Go 字段名为 `Value`，都不会自动启用简写。
-`Primary` 等标志没有属性，拒绝 `=false`。
+### value 简写与隐式元数据
+
+每个 Schema 均支持名为 `value` 的属性。
+`+at:custom:security.RequiresRole="admin"` 与
+`+at:custom:security.RequiresRole:value="admin"` 等价。
+
+未通过字段声明 `name=value` 时，源码编译器补充一个可选的字符串属性，无默认值。
+属性值、填写状态和源码位置保存在 `Usage.Attributes` 及运行时
+`MetadataContext.Usages()` 中。省略时保持缺失，显式空字符串仍属于已填写值。
+隐式属性不增加 Go 字段，也不会赋给其他已声明属性。
+
+```go
+package security
+
+// +at:annotation:Definition
+// +at:annotation:Target={method}
+type RequiresRole struct{}
+```
+
+显式的 `name=value` 声明替代隐式属性，并保留字段类型、必填约束和默认值。
+例如，`Order.Value` 为整数，`+at:ioc:Order=100` 按整数校验。
+需要通过 `.Value` 直接访问具体注解值时，必须声明字段并标记 `Attribute:name=value`。
+
+`Primary`、`Lazy` 等标记注解仍以是否存在决定行为；隐式字符串元数据不会禁用标记，
+也不会成为 Bean 选择条件。`Bean="service"` 同样只提供元数据；Bean 名称仍通过
+`Bean:name="service"` 指定。
 
 ### 核心元注解
 

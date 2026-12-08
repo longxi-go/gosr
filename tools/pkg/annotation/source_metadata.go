@@ -23,7 +23,7 @@ import (
 )
 
 const (
-	noMetadataAttributesSuffix = " accepts no attributes"
+	noMetadataAttributesSuffix = " accepts only implicit value metadata"
 )
 
 const (
@@ -66,6 +66,17 @@ func (f *SourceFile) metadata(group *ast.CommentGroup) ([]metadata, error) {
 		values, err := parseArguments(arguments, true)
 		if err != nil {
 			return nil, f.problem(comment.Pos(), err.Error())
+		}
+		// Bootstrap metadata uses value only for Target. Other metadata types
+		// accept the same implicit string property as ordinary schemas, but it
+		// cannot alter definition, repeatability or field declaration semantics.
+		if identity.Name != meta.TargetName {
+			if text, supplied := values[core.ValueAttribute]; supplied {
+				if _, err := stringLiteral(text, false); err != nil {
+					return nil, f.problem(comment.Pos(), err.Error())
+				}
+				delete(values, core.ValueAttribute)
+			}
 		}
 		result = append(result, metadata{
 			name:      identity.Name,

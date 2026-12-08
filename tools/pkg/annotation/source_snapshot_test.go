@@ -35,7 +35,7 @@ func artifactCompiler(t *testing.T, dir string) *annotation.SourceCompiler {
 	if err != nil {
 		t.Fatal(err)
 	}
-	file, comments := parseSource(t, compiler, dir, "package app\n// +at:annotation:example.com/source/defs.Mark:value=hello\ntype App struct{}\n")
+	file, comments := parseSource(t, compiler, dir, "package app\n// +at:custom:example.com/source/defs.Mark:value=hello\ntype App struct{}\n")
 	if _, err := file.Parse(comments, core.StructTarget); err != nil {
 		t.Fatal(err)
 	}

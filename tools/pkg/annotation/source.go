@@ -36,6 +36,9 @@ const (
 // the invoking generator. Builtins extends the standard annotation, ioc, props,
 // http and aop bindings. One namespace may contain definitions from several packages;
 // conflicting namespace/name bindings are rejected instead of overriding one another.
+// Custom is reserved for developer schemas referenced by current-package name,
+// package alias or full path;
+// it cannot receive builtin bindings. Explicit framework references retain their namespace.
 type SourceOptions struct {
 	Dir              string
 	Env              []string

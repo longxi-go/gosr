@@ -67,7 +67,7 @@ func TestSourceOverlayAliasesRetainCompiledBytes(t *testing.T) {
 			}
 			for range 2 {
 				scope := compiler.Scope()
-				file, comments := parseSource(t, scope, dir, "package app\n// +at:annotation:example.com/source/defs.Audited:label=x\ntype App struct{}\n")
+				file, comments := parseSource(t, scope, dir, "package app\n// +at:custom:example.com/source/defs.Audited:label=x\ntype App struct{}\n")
 				usages, err := file.Parse(comments, core.StructTarget)
 				if err != nil {
 					t.Fatal(err)
