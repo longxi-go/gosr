@@ -27,6 +27,8 @@ import (
 )
 
 func (c *SourceCompiler) recordSource(path, filename string, content []byte, explicit bool) error {
+	// Retention output cannot fingerprint itself. Incidental generated files are
+	// excluded unless they contain annotations or an explicitly consulted object.
 	if filepath.Base(filename) == DependencyFileName {
 		return nil
 	}
@@ -123,6 +125,7 @@ func (c *SourceCompiler) recordObjectDependencies(object types.Object, seen *dep
 	if object == nil || object.Pkg() == nil {
 		return nil
 	}
+	// 1. Find the syntax universe that owns this object before reading positions.
 	pkg, err := c.loadedSourcePackage(object.Pkg())
 	if err != nil {
 		return err
@@ -138,6 +141,8 @@ func (c *SourceCompiler) recordObjectDependencies(object types.Object, seen *dep
 			object = canonical
 		}
 	}
+	// 2. Mark before recursion: aliases and declaration expressions can lead
+	// back to an object already being visited.
 	if seen.objects[object] {
 		return nil
 	}
@@ -148,6 +153,8 @@ func (c *SourceCompiler) recordObjectDependencies(object types.Object, seen *dep
 	if err := c.recordDeclaration(pkg, object); err != nil {
 		return err
 	}
+	// 3. Follow static declaration references, retaining generated declarations
+	// explicitly while skipping executable function-literal bodies.
 	var nested error
 	visitDependency := func(node ast.Node) bool {
 		if nested != nil {

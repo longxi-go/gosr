@@ -24,6 +24,8 @@ def run(root: Path, operation: str) -> int:
     go = os.environ.get("GO", "go")
     with environment(root, published=False) as env:
         env = workspace_environment(root, env)
+        # 1. Resolve the immutable dependency selected by tools, using its
+        # isolated source workspace rather than a sibling formatter checkout.
         download = subprocess.run(
             [go, "-C", str(root / "tools"), "mod", "download", "-json", "github.com/longxi-go/golayout"],
             env=env,
@@ -40,11 +42,15 @@ def run(root: Path, operation: str) -> int:
                 raise ValueError("expected an absolute module directory")
         except ValueError as error:
             raise ValueError(f"Invalid golayout download metadata: {error}") from error
+        # 2. Treat download metadata as data and select only a known shared
+        # entrypoint; the wrapper owns no formatting or header policy.
         script_name, mode = OPERATIONS[operation]
         directory = Path(directory)
         script = directory / "scripts" / script_name
         if not script.is_file():
             raise ValueError(f"Pinned golayout script is missing: {script}")
+        # 3. Use the output owner's language level while keeping module flags
+        # out of Go subprocesses launched by the shared scripts.
         language = read_module(root / "go.mod").get("Go")
         if not language:
             raise ValueError("A go directive is required in the root go.mod")

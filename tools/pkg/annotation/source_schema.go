@@ -102,6 +102,8 @@ func (f *SourceFile) compileSchema(
 	object types.Object,
 	sizes types.Sizes,
 ) (*sourceSchema, error) {
+	// 1. Keep schema shape explicit: aliases, generic declarations and inherited
+	// fields cannot supply an independent annotation contract.
 	if spec.Assign.IsValid() || spec.TypeParams != nil {
 		return nil, f.problem(spec.Pos(), invalidSchemaTypeMessage)
 	}
@@ -123,6 +125,7 @@ func (f *SourceFile) compileSchema(
 		sizes:      sizes,
 		file:       f,
 	}
+	// 2. Establish declaration metadata before compiling field-level attributes.
 	if err := f.applySchemaMetadata(result, meta); err != nil {
 		return nil, err
 	}
@@ -130,6 +133,8 @@ func (f *SourceFile) compileSchema(
 	if !ok {
 		return nil, f.problem(spec.Pos(), annotationSchemaHasNoStructTypeMessage)
 	}
+	// 3. Align AST field groups with go/types fields. compileAttribute rejects
+	// embeddings and multi-name fields before their names enter the schema maps.
 	fieldIndex := 0
 	for _, field := range declaration.Fields.List {
 		fieldType := structure.Field(fieldIndex).Type()

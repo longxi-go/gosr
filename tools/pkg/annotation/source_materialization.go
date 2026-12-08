@@ -44,7 +44,9 @@ var valueTemplates embed.FS
 
 // Materialize emits concrete struct readers from compiler-validated usages.
 // Source-only schemas remain valid without Annotation; runtime materialization
-// requires an owner method. Dependencies and source caches remain read-only.
+// requires an owner method. Schema lookup may populate this invocation's analysis
+// cache and dependency inventory. The caller's import set is extended even if a
+// later occurrence fails; no source or output files are written.
 func (c *SourceCompiler) Materialize(options MaterializeOptions) (Materialization, error) {
 	var result Materialization
 	if options.PackagePath == "" || options.Imports == nil ||
@@ -78,6 +80,7 @@ func (c *SourceCompiler) Materialize(options MaterializeOptions) (Materializatio
 }
 
 func (c *SourceCompiler) materializedUsage(options MaterializeOptions, usage core.Usage, index int) (materializedView, error) {
+	// 1. Detach and normalize positions before constructing either reader.
 	usage, err := c.portableUsage(usage)
 	if err != nil {
 		return materializedView{}, err
@@ -86,6 +89,8 @@ func (c *SourceCompiler) materializedUsage(options MaterializeOptions, usage cor
 	if err != nil {
 		return materializedView{}, err
 	}
+	// 2. Require the runtime value method and a name accessible to the output
+	// package; source-only schema validity does not imply materializability.
 	identityType, err := annotationIdentityType(schema)
 	if err != nil {
 		return materializedView{}, fmt.Errorf(annotationFormat, schema.definition.Position, err)
@@ -107,6 +112,8 @@ func (c *SourceCompiler) materializedUsage(options MaterializeOptions, usage cor
 		view.Sources = append(view.Sources, positionExpression(options.Imports, position))
 		view.PositionType = positionType(options.Imports)
 	}
+	// 3. Concrete readers omit absent fields to preserve Go zero values. Usage
+	// readers retain every attribute and its independent origin/presence state.
 	for _, attribute := range usage.Attributes {
 		fieldType, exists := schema.fields[attribute.Name]
 		if !exists {

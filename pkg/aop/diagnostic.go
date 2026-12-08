@@ -34,5 +34,5 @@ type Diagnostic struct {
 }
 
 // ReportFunc must not terminate its goroutine or process. Implementations isolate
-// its error/panic behavior from the business result.
+// its panics from the business result.
 type ReportFunc = func(Diagnostic)

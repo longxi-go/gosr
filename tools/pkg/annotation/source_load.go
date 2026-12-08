@@ -49,6 +49,8 @@ func (c *SourceCompiler) checkedPackage(path string) (*packages.Package, error) 
 	if err := c.ctx.Err(); err != nil {
 		return nil, err
 	}
+	// 1. Reuse a complete checked graph from this source selection or load only
+	// this schema root, leaving ordinary imports eligible for export data.
 	pkg := c.cache.packages[path]
 	if pkg == nil {
 		loaded, err := packageload.Load(c.packageConfig(schemaLoadMode), path)
@@ -61,6 +63,8 @@ func (c *SourceCompiler) checkedPackage(path string) (*packages.Package, error) 
 		pkg = loaded[0]
 		c.cache.remember(loaded)
 	}
+	// 2. Defer only this root's application regions for first generation.
+	// Dependency diagnostics and schema declaration failures remain fatal.
 	var loadError error
 	packages.Visit([]*packages.Package{pkg}, nil, func(p *packages.Package) {
 		for _, problem := range p.Errors {

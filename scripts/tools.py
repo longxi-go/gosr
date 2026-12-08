@@ -14,6 +14,8 @@ from go_module import ROOT_MODULE, read_module
 @contextmanager
 def environment(root: Path, published: bool):
     """Provide an isolated Go environment without inheriting module overrides."""
+    # 1. Reject both process and persistent module flags before choosing a mode;
+    # neither may silently redirect the dependencies being verified.
     if os.environ.get("GOFLAGS"):
         raise ValueError("GOFLAGS must be unset for isolated module checks")
 
@@ -30,6 +32,8 @@ def environment(root: Path, published: bool):
     ).stdout.strip()
     if effective_flags:
         raise ValueError("go env GOFLAGS must be empty for isolated module checks")
+    # 2. Published checks use the committed graph without local or alternate
+    # root replacements. This validates policy, not remote availability.
     if published:
         replacements = read_module(root / "tools/go.mod").get("Replace") or []
         if any(not replacement["New"].get("Version") for replacement in replacements):
@@ -39,6 +43,8 @@ def environment(root: Path, published: bool):
         yield env
         return
 
+    # 3. Source checks edit a temporary graph and sums only. The context owns
+    # its cleanup even when a command fails or its caller raises.
     with tempfile.TemporaryDirectory(prefix="gosr-tools-mod-") as directory:
         modfile = Path(directory) / "gosr-tools.mod"
         sumfile = modfile.with_suffix(".sum")
@@ -53,6 +59,8 @@ def environment(root: Path, published: bool):
             )
         else:
             sumfile.touch()
+        # 4. Bind only the scratch graph to this checkout; keep its flags local
+        # to commands or the private workspace selected by the caller.
         subprocess.run(
             [
                 go,

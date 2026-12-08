@@ -42,6 +42,8 @@ type quotedRegion struct {
 }
 
 func qualifyFullReferences(expression string, aliases map[string]string) string {
+	// 1. Protect literal and comment regions; path-like text in struct tags or
+	// quoted array-bound expressions must retain its original bytes.
 	fs := token.NewFileSet()
 	file := fs.AddFile(typeReferenceSourceName, -1, len(expression))
 	var scan scanner.Scanner
@@ -60,6 +62,7 @@ func qualifyFullReferences(expression string, aliases map[string]string) string 
 			})
 		}
 	}
+	// 2. Replace canonical package paths with collision-free Go identifiers.
 	var result strings.Builder
 	last, index := 0, 0
 	replacements := make(map[string]string)
@@ -95,6 +98,8 @@ func qualifyFullReferences(expression string, aliases map[string]string) string 
 	if err != nil {
 		return qualified
 	}
+	// 3. Keep rewrites only in type positions. A division expression in an
+	// array bound can resemble a package path and must remain Go arithmetic.
 	permitted := make(map[string]bool)
 	typePositionAliases(parsed, permitted)
 	for rewritten, original := range replacements {

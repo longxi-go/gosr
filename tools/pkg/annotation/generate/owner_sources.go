@@ -65,6 +65,8 @@ func (s *invocation) ownerSources(pkg *packages.Package) (ownerSources, error) {
 		manual: make(map[string]manualMethods),
 		names:  make(map[string]bool),
 	}
+	// 1. Keep active files strict while also reserving names and handwritten
+	// method selections from inactive variants. Test files do not own methods.
 	selected := make(map[string]bool)
 	for _, path := range pkg.GoFiles {
 		selected[path] = true
@@ -84,6 +86,8 @@ func (s *invocation) ownerSources(pkg *packages.Package) (ownerSources, error) {
 		if file.ast == nil {
 			continue
 		}
+		// 2. Remove only active owned methods from the validation overlay. Other
+		// build selections retain their output and are never marked stale.
 		if generator.Owns(file.content) {
 			if selected[path] {
 				s.stale = append(s.stale, path)
@@ -91,6 +95,8 @@ func (s *invocation) ownerSources(pkg *packages.Package) (ownerSources, error) {
 			}
 			continue
 		}
+		// 3. Only active source declares schemas for this invocation; both active
+		// and inactive handwritten source constrain generated methods.
 		if selected[path] {
 			result.files = append(result.files, file)
 		}
@@ -123,6 +129,8 @@ func (o *ownerSources) inspect(file sourceFile, selected bool) error {
 			if value.Name.Name != identityName {
 				continue
 			}
+			// Pointer receivers reserve the method too. Runtime validation, rather
+			// than emission, reports their incompatible value-method contract.
 			receiver := value.Recv.List[0].Type
 			if pointer, ok := receiver.(*ast.StarExpr); ok {
 				receiver = pointer.X

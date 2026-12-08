@@ -30,6 +30,8 @@ const (
 	expectedListMessage                = "expected a one-dimensional list in braces"
 )
 
+// splitValues separates only top-level commas. Rune iteration supplies byte
+// offsets for slicing the original UTF-8 text; closing stores expected delimiters.
 func splitValues(text string) ([]string, error) {
 	var values []string
 	start := 0
@@ -37,6 +39,8 @@ func splitValues(text string) ([]string, error) {
 	var quote rune
 	escaped := false
 	for index, char := range text {
+		// 1. Quoted commas and delimiters are data. Raw quotes do not interpret
+		// backslashes; interpreted and character quotes escape the next rune.
 		if quote != 0 {
 			if escaped {
 				escaped = false
@@ -51,6 +55,7 @@ func splitValues(text string) ([]string, error) {
 			}
 			continue
 		}
+		// 2. Balance nested composites before treating a comma as a separator.
 		switch char {
 		case interpretedQuote, characterQuote, rawQuote:
 			quote = char
@@ -72,6 +77,7 @@ func splitValues(text string) ([]string, error) {
 			}
 		}
 	}
+	// 3. Reject incomplete quotes and composites before returning the final item.
 	if quote != 0 || len(closing) != 0 {
 		return nil, errors.New(unbalancedAnnotationLiteralMessage)
 	}
@@ -83,6 +89,8 @@ func splitValues(text string) ([]string, error) {
 
 func parseArguments(text string, shorthand bool) (map[string]string, error) {
 	result := make(map[string]string)
+	// Leading assignment syntax binds the complete expression to value; commas
+	// inside that expression are validated by its eventual scalar/list parser.
 	if strings.HasPrefix(text, string(attributeAssignment)) && shorthand {
 		value := strings.TrimSpace(text[len(string(attributeAssignment)):])
 		if _, err := splitValues(value); err != nil {

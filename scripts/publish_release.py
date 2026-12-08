@@ -89,11 +89,15 @@ def wait_for_latest(repository: str, tag: str) -> bool:
 
 def publish(repository: str, payload: dict, commit: str) -> bool:
     """Reuse matching published content; never edit notes or retry uncertain writes."""
+    # 1. Recheck the immutable tag against the exact commit that passed checks
+    # before reading or creating a Release.
     tag = payload["tag_name"]
     prefix = f"repos/{repository}"
     tag_ref = quote(f"refs/tags/{tag}", safe="")
     if github_api(f"{prefix}/commits/{tag_ref}").get("sha") != commit:
         raise ValueError(f"Release tag {tag} no longer matches checked commit {commit}")
+    # 2. Reuse maintained content or create it once after an explicit 404.
+    # An uncertain write result is never retried as another creation.
     try:
         published = github_api(f"{prefix}/releases/tags/{tag}")
     except GitHubError as error:
@@ -110,7 +114,10 @@ def publish(repository: str, payload: dict, commit: str) -> bool:
                 if stable_version(latest.get("tag_name", "")) > stable_version(tag):
                     creation["make_latest"] = "false"
         published = github_api(f"{prefix}/releases", payload=creation)
+    # 3. Require exact maintained content even when another run created it.
     verify_content(published, payload)
+    # 4. Tools do not participate in Latest; root visibility is bounded and
+    # a newer stable root release must not be displaced by an older one.
     if payload["make_latest"] == "false":
         return False
     return wait_for_latest(repository, tag)

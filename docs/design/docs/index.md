@@ -22,10 +22,11 @@ flowchart TB
 
 | Area | Public package | Observable behavior |
 | --- | --- | --- |
-| [Source annotations](contracts/annotations.md) | `pkg/annotation`, `pkg/annotation/{meta,ioc,props,http}` | Canonical source metadata, typed values, presence, defaults and standard schemas |
+| [Source annotations](contracts/annotations.md) | `pkg/annotation`, `pkg/annotation/{meta,ioc,props,http,aop}` | Canonical source metadata, typed values, presence, defaults and standard schemas |
 | [IoC and lifecycle](contracts/ioc-contracts.md) | `pkg/ioc`, `pkg/lifecycle` | Metadata, lookup, registration, scopes, ownership and lifecycle transitions |
 | [Ordering and events](contracts/events-ordering.md) | `pkg/ordered`, `pkg/event` | Precedence groups, typed matching, synchronous delivery and cancellation |
 | [Environment](contracts/environment.md) | `pkg/environment` | Immutable values, property resolution, profiles, snapshot publication and typed binding |
+| [AOP and HTTP invocation](contracts/aop.md) | `pkg/aop`, `pkg/web`, `pkg/web/webtest` | Static method metadata, continuations, observation, assembly and explicit request binding |
 
 The specifications define the obligations of implementations. Package helpers
 also supply concrete operations, including metadata validation, detached copies,

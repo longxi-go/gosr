@@ -64,6 +64,8 @@ func (c *SourceCompiler) sourceFile(fs *token.FileSet, file *ast.File) (*SourceF
 		aliases:   make(map[string]string),
 		goAliases: make(map[string]string),
 	}
+	// 1. Collect Go import names for type references and detect alias conflicts.
+	// A Go import alone does not register an annotation shorthand.
 	for _, spec := range file.Imports {
 		path, err := strconv.Unquote(spec.Path.Value)
 		if err != nil {
@@ -89,6 +91,8 @@ func (c *SourceCompiler) sourceFile(fs *token.FileSet, file *ast.File) (*SourceF
 			result.goAliases[name] = path
 		}
 	}
+	// 2. Read all explicit annotation imports before any declaration is parsed;
+	// their scope is this file regardless of comment order.
 	for _, group := range file.Comments {
 		for _, comment := range group.List {
 			raw := commentLine(comment)
@@ -143,6 +147,8 @@ func (f *SourceFile) identity(reference string) (core.Identity, error) {
 		qualified = reference
 	}
 	name := qualified
+	// Qualified references choose an explicit path or annotation alias. Only
+	// unqualified names use the registered namespace catalog.
 	if prefix, member, found := strings.CutLast(qualified, string(qualifierSeparator)); found {
 		name = member
 		if strings.ContainsRune(prefix, packageSeparator) {

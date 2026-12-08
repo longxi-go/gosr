@@ -49,11 +49,14 @@ type Signature struct {
 // parameter indexes must be contiguous and only the final slot may be variadic.
 // Its metadata readers must obey annotation.NewMetadata's ownership contract.
 func NewSignature(definition FunctionSignature) (Signature, error) {
+	// 1. Reject an incomplete logical method identity before inspecting slots.
 	if definition.Identity.BeanID == "" || !token.IsIdentifier(definition.Identity.Name) || definition.Identity.Name == "_" {
 		return Signature{}, &Error{
 			Code: InvalidSignature,
 		}
 	}
+	// 2. Preserve positional correspondence with the generated call signature;
+	// a variadic argument occupies only the final slice-typed slot.
 	for i, parameter := range definition.Parameters {
 		valid := parameter.Index == i && parameter.Type.Kind() != ""
 		validVariadic := !parameter.Variadic || i == len(definition.Parameters)-1 && parameter.Type.Kind() == SliceKind
@@ -63,6 +66,7 @@ func NewSignature(definition FunctionSignature) (Signature, error) {
 			}
 		}
 	}
+	// 3. Require prepared result descriptors and actual interface memberships.
 	for _, result := range definition.Results {
 		if result.Kind() == "" {
 			return Signature{}, &Error{
@@ -77,7 +81,7 @@ func NewSignature(definition FunctionSignature) (Signature, error) {
 			}
 		}
 	}
-	// A published Signature must not change when the compiler or caller reuses
+	// 4. A published Signature must not change when the compiler or caller reuses
 	// its construction slices; business values are not stored in this model.
 	definition.Interfaces = slices.Clone(definition.Interfaces)
 	definition.Parameters = slices.Clone(definition.Parameters)

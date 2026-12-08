@@ -87,12 +87,15 @@ func directoryExists(path string) bool {
 }
 
 func (c *SourceCompiler) packageConfig(mode packages.LoadMode) *packages.Config {
+	// 1. Preserve build selection while preventing module metadata writes.
 	flags := append([]string(nil), c.options.BuildFlags...)
 	for index, flag := range flags {
 		if flag == writableModuleFlag {
 			flags[index] = readonlyModuleFlag
 		}
 	}
+	// 2. Explicit flags follow GOFLAGS precedence. Infer vendor selection only
+	// when neither source requested a module mode.
 	selected := ""
 	for _, flag := range append(strings.Fields(c.environment(goFlagsEnvironment)), flags...) {
 		if value, ok := strings.CutPrefix(flag, moduleFlagPrefix); ok {
@@ -102,6 +105,7 @@ func (c *SourceCompiler) packageConfig(mode packages.LoadMode) *packages.Config 
 	if selected == "" && c.vendorSelected() {
 		selected = vendorMode
 	}
+	// 3. All non-vendor selections load readonly, including an explicit mod mode.
 	if selected != vendorMode {
 		selected = readonlyMode
 	}

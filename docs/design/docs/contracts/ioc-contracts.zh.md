@@ -22,7 +22,7 @@ classDiagram
     ScopeManager ..> Scope : 可选生命周期
 ```
 
-`BeanDefinition` 保存候选 Bean 的元数据副本，包含 ID、Name、Aliases、Contracts、Qualifiers、
+`BeanDefinition` 保存候选 Bean 的声明元数据，包含 ID、Name、Aliases、Contracts、Qualifiers、
 Dependencies、DependsOn、Scope、Primary、Lazy、Order 和 Source。定义不等同于 Go 类型：多个定义
 可以暴露相同契约，一个定义也可以暴露多个契约，后者仍共享实例与清理身份。
 Contract 是不透明字符串，按完整内容精确匹配；gosr 不将具体编码规定为跨生成器 ABI。
@@ -42,6 +42,10 @@ Validate、Clone 和 Matches 是不依赖容器的纯元数据操作。
 `BeanFactory` 提供 Lookup 和 LookupAll。ApplicationContext 增加 Start、Close、State 和
 Definitions。ScopeManager 和 Scope 是可选能力。具体实现可提供泛型 GetBean 函数，
 标准不定义基于反射的输出赋值 SPI。
+
+`EnvironmentAccessor` 是独立于 `ApplicationContext` 的可选能力。
+`Environment() environment.Environment` 返回关联的 Environment 所有者；即使上下文构建
+使用固定快照，该所有者仍可能是实时环境。访问不会转移关闭所有权。
 
 实现方必须执行这些生命周期限制。外部查询仅在 Running 状态可用。
 
@@ -151,5 +155,3 @@ Close 拒绝新工作和迟到的发布。
 [事件与排序](events-ordering.zh.md)规定可选事件集成。ApplicationContext 不要求 Publisher。
 ContextRefreshed 和 ContextClosing 不携带应用或请求引用。BeanDefinition.Order 和集合绑定
 仍按元数据排序；运行时 Ordered 扩展排序不替代此规则。
-
-`EnvironmentAccessor` 是独立于 `ApplicationContext` 的可选能力。`Environment() environment.Environment` 返回关联的 Environment 所有者；即使上下文构建使用固定快照，该所有者仍可能是实时环境。访问不会转移关闭所有权。

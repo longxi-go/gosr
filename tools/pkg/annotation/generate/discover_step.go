@@ -52,6 +52,8 @@ func (s *invocation) config(ctx context.Context, mode packages.LoadMode) *packag
 }
 
 func discover(ctx context.Context, s *invocation) error {
+	// 1. Resolve the owner root and translate overlay keys beneath its logical
+	// alias to the physical paths returned by the Go loader.
 	logical, physical, err := workingDirectory(s.options.Dir)
 	if err != nil {
 		return err
@@ -69,6 +71,8 @@ func discover(ctx context.Context, s *invocation) error {
 		}
 		s.overlay[absolute] = bytes.Clone(content)
 	}
+	// 2. Discover without type checking so missing identity methods can be
+	// generated. Only verified owned output may have its package name repaired.
 	pkgs, err := packageload.Load(s.config(ctx, packageload.MetadataMode), s.roots()...)
 	if err != nil {
 		return err
@@ -86,6 +90,7 @@ func discover(ctx context.Context, s *invocation) error {
 	if err := packageload.Errors(discoveryPhase, pkgs); err != nil {
 		return err
 	}
+	// 3. Restrict publication to selected main modules, never dependency caches.
 	for _, pkg := range pkgs {
 		if pkg.Module == nil || !pkg.Module.Main {
 			return fmt.Errorf(dependencyOwnerFormat, pkg.PkgPath)

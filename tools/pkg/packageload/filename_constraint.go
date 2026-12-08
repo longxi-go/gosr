@@ -46,6 +46,7 @@ const (
 // basename. Platform recognition delegates to go/build rather than a copied
 // toolchain table; explicit build comments and cgo selection belong to callers.
 func FilenameConstraint(name string) string {
+	// 1. Match the toolchain's hidden-file and first-dot filename boundary.
 	if strings.HasPrefix(name, goFilenameDot) || strings.HasPrefix(name, goFilenameSeparator) {
 		return ""
 	}
@@ -55,6 +56,7 @@ func FilenameConstraint(name string) string {
 		return ""
 	}
 	parts := strings.Split(stem[first:], goFilenameSeparator)
+	// 2. Recognize only a trailing OS, architecture, or OS/architecture pair.
 	n := len(parts)
 	last := parts[n-1]
 	if classifyPlatform(last) == archPlatform {
@@ -73,6 +75,8 @@ func classifyPlatform(tag string) platformKind {
 	if tag == "" {
 		return unknownPlatform
 	}
+	// Probe against impossible targets: a recognized suffix is excluded, while
+	// an ordinary filename suffix remains eligible.
 	probe := build.Context{
 		GOOS:     probeGOOS,
 		GOARCH:   probeGOARCH,

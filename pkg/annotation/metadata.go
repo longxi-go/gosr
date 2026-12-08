@@ -29,6 +29,7 @@ type MetadataContext struct {
 // records must come from NewRecord with source-validated readers. Their order
 // becomes query occurrence order; zero records creates an empty context.
 func NewMetadata(records ...Record) (MetadataContext, error) {
+	// 1. Reject the entire sequence before publishing a partially valid context.
 	for _, record := range records {
 		cause := record.usage.Definition.Validate()
 		if !record.valid || cause != nil {
@@ -39,9 +40,9 @@ func NewMetadata(records ...Record) (MetadataContext, error) {
 			}
 		}
 	}
+	// 2. Snapshot declaration order independently of later caller edits.
+	// Concrete annotation values remain deferred until a query reads them.
 	return MetadataContext{
-		// Queries preserve declaration order independently of later caller
-		// edits to the input slice; concrete values are read only on demand.
 		records: slices.Clone(records),
 	}, nil
 }

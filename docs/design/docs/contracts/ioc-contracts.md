@@ -29,7 +29,7 @@ classDiagram
     ScopeManager ..> Scope : optional lifetime
 ```
 
-BeanDefinition contains copied metadata: ID, Name, Aliases, Contracts, Qualifiers,
+BeanDefinition describes candidate metadata: ID, Name, Aliases, Contracts, Qualifiers,
 Dependencies, DependsOn, Scope, Primary, Lazy, Order and Source. A definition is not a Go
 type: several definitions may expose the same contract and one definition may
 expose several contracts without multiplying singleton instances. Contracts are
@@ -59,6 +59,11 @@ A generic Lease[T] can express
 caller-owned resources without prescribing an acquisition method. Concrete
 implementations may offer GetBean[T]; Go interfaces cannot have independent
 method type parameters. No reflection-based output assignment SPI is standardized.
+
+`EnvironmentAccessor` is an optional capability separate from `ApplicationContext`.
+`Environment() environment.Environment` returns the associated Environment owner;
+it may be live while context construction uses a pinned snapshot. Access does not
+transfer shutdown ownership.
 
 Implementations must enforce these lifecycle gates. External lookup is admitted only in Running.
 
@@ -196,5 +201,3 @@ carry no application or request references; their startup barrier and best-effor
 closing semantics apply only to implementations providing that integration.
 BeanDefinition.Order and collection binding remain metadata-based and unchanged
 by runtime Ordered extension sorting.
-
-`EnvironmentAccessor` is an optional capability separate from `ApplicationContext`. `Environment() environment.Environment` returns the associated Environment owner; it may be live while context construction uses a pinned snapshot. Access does not transfer shutdown ownership.

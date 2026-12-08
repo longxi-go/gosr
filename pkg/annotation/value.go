@@ -81,10 +81,14 @@ func Float(text string) (Value, error) {
 }
 
 func number(text string, syntax token.Token, kind constant.Kind, result ValueKind) (Value, error) {
+	// 1. Separate an optional unary sign from the token without normalizing
+	// the original spelling retained for generated source.
 	literal := text
 	if strings.HasPrefix(literal, "+") || strings.HasPrefix(literal, "-") {
 		literal = literal[1:]
 	}
+	// 2. Check lexical validity before constant conversion; the latter accepts
+	// some spellings that cannot appear as a complete Go literal.
 	if !numericLiteral(literal, syntax) || constant.MakeFromLiteral(literal, syntax, 0).Kind() != kind {
 		return Value{}, errors.New(invalidNumericLiteralMessage)
 	}

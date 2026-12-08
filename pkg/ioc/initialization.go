@@ -21,6 +21,8 @@ const (
 	selfPrerequisiteMessage            = "initialization prerequisite refers to its own name or alias"
 )
 
+// validateInitializationReferences rejects locally provable prerequisite errors.
+// Cross-definition name resolution, cycles and ownership need a bound graph.
 func validateInitializationReferences(d BeanDefinition) error {
 	message := ""
 	if err := unique(d.DependsOn); err != nil {

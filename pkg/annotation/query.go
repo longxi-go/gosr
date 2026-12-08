@@ -20,6 +20,8 @@ import "github.com/longxi-go/gosr/pkg/option"
 // None; multiple occurrences panic with AmbiguousQuery before any reader runs.
 // Assignability to other interfaces does not create additional query identities.
 func Find[T Annotation](metadata MetadataContext) option.Option[T] {
+	// 1. Establish a unique exact match before invoking any reader, so an
+	// ambiguous query cannot allocate values or trigger reader side effects.
 	var selected typedReader[T]
 	for _, record := range metadata.records {
 		reader, ok := readerFor[T](record)
@@ -37,6 +39,7 @@ func Find[T Annotation](metadata MetadataContext) option.Option[T] {
 	if selected == nil {
 		return option.None[T]()
 	}
+	// 2. Read only after uniqueness is known; the reader owns value isolation.
 	return option.Some(selected.Read())
 }
 

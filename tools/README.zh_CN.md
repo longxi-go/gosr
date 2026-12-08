@@ -117,7 +117,9 @@ atctl check --roots ./schema/...
 检查值接收者的身份方法。
 
 `Materialize(MaterializeOptions)` 接收已校验的 Usages、PackagePath、ReaderPrefix 及调用方的
-`*imports.Set`，返回声明片段和有序的 record 表达式，不写文件。具体类型 reader 重建受支持属性，
+`*imports.Set`。调用方须为生成的编号 reader 及其 `Usage` 配套函数保留 `ReaderPrefix`。
+调用会扩充共享 import 集合；后续某个注解生成失败时，之前累积的导入仍保留在该集合中。
+返回值包含声明片段和有序的 record 表达式，不写文件。具体类型 reader 重建受支持属性，
 每次读取使用独立切片存储；Usage reader 保留有效值、填写状态、来源及位置。
 调用方将片段组装进自身输出，格式化并检查完整 overlay 后再写入。
 该 API 不建立全局元数据注册表，也不解释配置、容器或 AOP 语义。

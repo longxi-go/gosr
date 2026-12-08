@@ -41,6 +41,7 @@ func (f *SourceFile) compileAttribute(field *ast.Field, fieldType types.Type, si
 	result := core.Attribute{
 		Position: f.position(field.Pos()),
 	}
+	// 1. Require one explicit exported field and one Attribute metadata entry.
 	if len(field.Names) != 1 || !field.Names[0].IsExported() {
 		return result, f.problem(field.Pos(), invalidAttributeFieldMessage)
 	}
@@ -68,6 +69,7 @@ func (f *SourceFile) compileAttribute(field *ast.Field, fieldType types.Type, si
 		}
 	}
 
+	// 2. Retain the declared type provenance before reducing it to a literal kind.
 	if err := f.compiler.recordAttributeType(fieldType); err != nil {
 		return result, err
 	}
@@ -75,6 +77,8 @@ func (f *SourceFile) compileAttribute(field *ast.Field, fieldType types.Type, si
 	if err != nil {
 		return result, f.problem(field.Pos(), err.Error())
 	}
+	// 3. Validate defaults in declaration scope, then canonicalize type references
+	// so consumers in another file do not inherit this file's alias spelling.
 	if text, ok := values[meta.DefaultAttribute]; ok {
 		value, err := literal(text, result.Type, fieldType, sizes)
 		if err != nil {

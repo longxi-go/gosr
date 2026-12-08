@@ -25,6 +25,7 @@ import (
 const ownerValidationFormat = "%s: %w"
 
 func validateOwners(ctx context.Context, s *invocation) error {
+	// 1. Check all application declarations and bodies with the complete output.
 	pkgs, err := packageload.Load(s.config(ctx, packageload.RootSyntaxMode), s.roots()...)
 	if err != nil {
 		return err
@@ -32,6 +33,8 @@ func validateOwners(ctx context.Context, s *invocation) error {
 	if err := packageload.Errors(validationPhase, pkgs); err != nil {
 		return err
 	}
+	// 2. Reuse those checked identities to validate every runtime schema method,
+	// including handwritten methods that did not produce an output file.
 	compiler, err := annotation.NewSourceCompiler(ctx, annotation.SourceOptions{
 		Dir:        s.options.Dir,
 		Env:        s.options.Env,

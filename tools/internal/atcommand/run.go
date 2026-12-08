@@ -45,10 +45,13 @@ const (
 )
 
 // Run validates arguments before invoking the fixed generation pipeline.
+// args excludes the executable name. out receives help, flag diagnostics and
+// generated paths; the caller retains ownership of the writer.
 func Run(ctx context.Context, args []string, out io.Writer) error {
 	if len(args) == 0 {
 		return errors.New(missingCommandMessage)
 	}
+	// 1. Handle help and reject unsupported commands before loading source.
 	command := args[0]
 	if command == helpCommand || command == helpFlag || command == shortHelpFlag {
 		_, err := io.WriteString(out, usage)
@@ -57,6 +60,7 @@ func Run(ctx context.Context, args []string, out io.Writer) error {
 	if command != generateCommand && command != checkCommand {
 		return fmt.Errorf(unknownCommandFormat, command)
 	}
+	// 2. Translate command flags into the shared pipeline options.
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
 	flags.SetOutput(out)
 	roots := flags.String(rootsFlag, rootsDefault, "comma-separated Go package patterns")
@@ -79,6 +83,7 @@ func Run(ctx context.Context, args []string, out io.Writer) error {
 	if *tags != "" {
 		options.BuildFlags = []string{tagsBuildFlag + *tags}
 	}
+	// 3. Publish paths only after the pipeline completes successfully.
 	report, err := generate.Run(ctx, options)
 	if err != nil {
 		return err

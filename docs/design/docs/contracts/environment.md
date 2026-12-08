@@ -74,6 +74,11 @@ Missing references, cycles, excessive nesting/output and malformed syntax return
 classified errors without printing configuration values. Engines document finite
 limits and retain errors.Is/errors.As causes. Raw source Lookup never expands text.
 
+Nested placeholder keys such as `${${stage}.url:localhost}` expand before lookup.
+Defaults apply only if the expanded key is missing. Escaped placeholder text is
+literal and is never reparsed; key expansion shares cycle, finite depth/output,
+and cancellation limits with values and defaults.
+
 Profiles are unique validated names (ASCII letter/digit first, followed by
 letter/digit/dot/underscore/hyphen); empty, whitespace and expression syntax are
 invalid. The default profile is `default` when no defaults are specified. Profile
@@ -118,5 +123,3 @@ Configuration change events may use the separate gosr event contract. This domai
 does not define an event bus, listener discovery or asynchronous delivery. Refresh
 notifications follow commit: delivery failure neither rolls back external effects
 nor means that committed properties have been reverted.
-
-Nested placeholder keys such as `${${stage}.url:localhost}` expand before lookup. Defaults apply only if the expanded key is missing. Escaped placeholder text is literal and is never reparsed; key expansion shares cycle, finite depth/output, and cancellation limits with values and defaults.

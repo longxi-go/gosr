@@ -44,6 +44,7 @@ func Commit(ctx context.Context, set *artifact.Set, options Options) (resultErr 
 	if set == nil {
 		return errors.New(artifactSetIsNilMessage)
 	}
+	// 1. Validate desired and stale paths before any staging or publication.
 	plan, err := prepareCommit(ctx, set, options)
 	if err != nil {
 		return err
@@ -52,13 +53,16 @@ func Commit(ctx context.Context, set *artifact.Set, options Options) (resultErr 
 	defer func() {
 		resultErr = errors.Join(resultErr, staged.cleanup())
 	}()
-	// Finish all staging before replacing any destination. Validation/staging
+	// 2. Finish all staging before replacing any destination. Validation/staging
 	// failure cannot leave a partially replaced artifact set.
 	if err := staged.stage(ctx, plan.changes); err != nil {
 		return err
 	}
+	// 3. Publish in deterministic path order. Later failure does not roll back
+	// earlier replacements; the deferred cleanup removes only unused stages.
 	if err := staged.replace(ctx, plan.changes, options.Owns); err != nil {
 		return err
 	}
+	// 4. Remove selected stale files only after desired bytes are published.
 	return removeStale(ctx, plan.stale, options.Owns)
 }

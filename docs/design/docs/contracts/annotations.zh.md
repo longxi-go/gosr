@@ -41,7 +41,7 @@ type Configuration struct{}
 | `http` | `github.com/longxi-go/gosr/pkg/annotation/http` |
 | `aop` | `github.com/longxi-go/gosr/pkg/annotation/aop` |
 
-[AOP 契约](aop.md) 定义 Aspect、Pointcut、Around、Observe 和 Proxy Schema。
+[AOP 契约](aop.zh.md) 定义 Aspect、Pointcut、Around、Observe 和 Proxy Schema。
 
 同一命名空间可以包含来自多个包或模块的定义。每个 `annotation.Builtin` 将一组
 命名空间和名称绑定到唯一的包路径／类型身份；生成器通过 `SourceOptions.Builtins`

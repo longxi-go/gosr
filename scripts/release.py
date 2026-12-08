@@ -50,6 +50,7 @@ def check_root_release(version: str, repository: str) -> None:
 
 def validate_tag(root: Path, module: str, tag: str) -> str:
     """Validate the repository tag, module identity and notes before release."""
+    # 1. Choose the module owner before interpreting its tag or notes path.
     if module == "root":
         prefix = ""
         module_file = root / "go.mod"
@@ -61,6 +62,7 @@ def validate_tag(root: Path, module: str, tag: str) -> str:
     else:
         raise ValueError(f"Unknown release module: {module}")
 
+    # 2. Enforce stable module-specific tags before reading release artifacts.
     if not tag.startswith(prefix):
         raise ValueError(f"{module} tags must begin with {prefix or 'v'}")
     version = tag[len(prefix) :]
@@ -70,6 +72,7 @@ def validate_tag(root: Path, module: str, tag: str) -> str:
     if int(match[1]) >= 2:
         raise ValueError("v2+ requires a versioned module path and a release-policy update")
 
+    # 3. Verify declared identity using Go's parser without dependency resolution.
     module_data = read_module(module_file)
     expected_module = ROOT_MODULE if module == "root" else f"{ROOT_MODULE}/tools"
     declared_module = (module_data.get("Module") or {}).get("Path")
@@ -81,6 +84,8 @@ def validate_tag(root: Path, module: str, tag: str) -> str:
     if module == "tools":
         required_root_version(root)
 
+    # 4. Require maintained notes for this exact module/version. Publication
+    # and dependency availability remain separate checks.
     notes = root / "docs/releases" / f"{tag}.md"
     if not notes.is_file():
         raise ValueError(f"Missing release notes: {notes}")

@@ -106,5 +106,5 @@ panic，独立报告观测回调产生的附加 panic。框架显式管理的清
 
 响应提交、错误映射与框架的 abort 行为由适配器负责。响应已经提交时不得重新
 写入。撤销 Context 查询不会让调用方保存的原生 writer 在请求结束后仍可安全使用。
-`pkg/web/webtest` 提供显式的 MockRequest 与 MockResponse 构造函数，不赋予认证
-身份或容器资源所有权。
+`pkg/web/webtest.NewRequest` 与 `NewResponse` 显式创建 `MockRequest`、
+`MockResponse` 测试值，不赋予认证身份或容器资源所有权。

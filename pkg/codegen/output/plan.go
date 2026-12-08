@@ -34,11 +34,15 @@ type commitPlan struct {
 
 func prepareCommit(ctx context.Context, set *artifact.Set, options Options) (commitPlan, error) {
 	var plan commitPlan
+	// 1. Index the complete desired set so file-as-parent conflicts are found
+	// before staging, regardless of the path enumeration order.
 	desired := make(map[string]bool)
 	files := set.Files()
 	for _, file := range files {
 		desired[file.Path] = true
 	}
+	// 2. Preflight even unchanged outputs: matching bytes do not authorize
+	// symlinks, invalid parents or replacement of files owned by another tool.
 	for _, file := range files {
 		if err := ctx.Err(); err != nil {
 			return plan, err
@@ -57,6 +61,8 @@ func prepareCommit(ctx context.Context, set *artifact.Set, options Options) (com
 			plan.changes = append(plan.changes, file)
 		}
 	}
+	// 3. Normalize and deduplicate explicit stale selections, retaining paths
+	// that remain desired. This phase never discovers files by scanning.
 	stale := make(map[string]bool)
 	for _, path := range options.Stale {
 		if path == "" {
@@ -72,6 +78,8 @@ func prepareCommit(ctx context.Context, set *artifact.Set, options Options) (com
 		paths = append(paths, path)
 	}
 	sort.Strings(paths)
+	// 4. Validate stale ownership in path order before allowing any writes.
+	// Absent selections are harmless and require no later deletion.
 	for _, path := range paths {
 		if err := ctx.Err(); err != nil {
 			return plan, err

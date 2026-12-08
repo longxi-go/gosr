@@ -126,6 +126,8 @@ func (d BeanDefinition) Validate() error {
 			Message: message,
 		}
 	}
+	// 1. Validate declaration identity and unique exposure/selection tokens
+	// without resolving candidates or interpreting the opaque contract encoding.
 	if strings.TrimSpace(d.ID) == "" || strings.TrimSpace(d.Name) == "" {
 		return invalid(identityAndNameMustBeNonblankMessage, d.Source)
 	}
@@ -144,6 +146,8 @@ func (d BeanDefinition) Validate() error {
 	if err := unique(d.Qualifiers); err != nil {
 		return invalid(qualifiersLabel+err.Error(), d.Source)
 	}
+	// 2. Require explicit ownership and valid provenance. Custom nonblank
+	// scopes remain open to implementation-provided ownership policies.
 	if strings.TrimSpace(string(d.Scope)) == "" {
 		return invalid(scopeMustBeNonblankMessage, d.Source)
 	}
@@ -153,6 +157,8 @@ func (d BeanDefinition) Validate() error {
 	if err := validateInitializationReferences(d); err != nil {
 		return err
 	}
+	// 3. Validate each injection port locally. Missing targets, graph cycles
+	// and cross-owner relationships require the implementation's bound graph.
 	for i, dep := range d.Dependencies {
 		if err := dep.Selector.Validate(); err != nil {
 			return invalid(fmt.Sprintf(dependencyFormat, i, err), dep.Source)
@@ -177,6 +183,7 @@ func (d BeanDefinition) Clone() BeanDefinition {
 	d.Contracts = slices.Clone(d.Contracts)
 	d.Dependencies = slices.Clone(d.Dependencies)
 	d.DependsOn = slices.Clone(d.DependsOn)
+	// Each copied dependency still contains its own mutable qualifier slice.
 	for i := range d.Dependencies {
 		d.Dependencies[i].Selector.Qualifiers = slices.Clone(d.Dependencies[i].Selector.Qualifiers)
 	}

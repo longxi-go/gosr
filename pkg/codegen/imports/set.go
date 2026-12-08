@@ -73,6 +73,8 @@ func New(local string, alias AliasFunc) *Set {
 // A side-effect import may be promoted to a named use; incompatible named aliases
 // are errors. Paths alone cannot identify package names.
 func (s *Set) Add(importPath, alias string) string {
+	// 1. Local references need no import; preserve the first namespace failure
+	// because go/types qualifier callbacks cannot return errors.
 	if importPath != "" && importPath == s.local {
 		return ""
 	}
@@ -83,6 +85,8 @@ func (s *Set) Add(importPath, alias string) string {
 		s.err = fmt.Errorf(invalidImportAsFormat, importPath, alias)
 		return alias
 	}
+	// 2. Reuse an established binding, allowing only side-effect imports to
+	// become qualified imports. A second named spelling is ambiguous.
 	if old, ok := s.entries[importPath]; ok {
 		if old.alias == alias || alias == BlankAlias {
 			return old.identifier
@@ -92,6 +96,7 @@ func (s *Set) Add(importPath, alias string) string {
 			return alias
 		}
 	}
+	// 3. Reserve the emitted identifier and diagnose cross-package collisions.
 	s.entries[importPath] = binding{
 		alias:      alias,
 		identifier: alias,
@@ -118,12 +123,15 @@ func (s *Set) Type(t types.Type) string {
 }
 
 func (s *Set) qualifier(pkg *types.Package) string {
+	// 1. Leave local names unqualified and retain any earlier failure.
 	if pkg.Path() == s.local {
 		return ""
 	}
 	if s.err != nil {
 		return pkg.Name()
 	}
+	// 2. Resolve an existing default import from the declared package name,
+	// never from its path basename (which may end in a version suffix).
 	if entry, ok := s.entries[pkg.Path()]; ok && entry.alias != BlankAlias {
 		if entry.alias == "" {
 			s.checkIdentifier(pkg.Path(), pkg.Name())
@@ -133,6 +141,8 @@ func (s *Set) qualifier(pkg *types.Package) string {
 		}
 		return entry.alias
 	}
+	// 3. Ask the generator for a new spelling only when qualification first
+	// requires it; a blank import cannot provide a type identifier.
 	alias := pkg.Name()
 	if s.alias != nil {
 		alias = s.alias(pkg.Path(), pkg.Name(), len(s.entries))
@@ -141,6 +151,8 @@ func (s *Set) qualifier(pkg *types.Package) string {
 		s.err = fmt.Errorf(blankImportCannotQualifyATypeFormat, pkg.Path())
 		return pkg.Name()
 	}
+	// 4. Preserve a default import in emitted syntax while reserving the real
+	// package identifier for collision checks and subsequent references.
 	if alias == "" {
 		s.Add(pkg.Path(), "")
 		if s.err == nil {

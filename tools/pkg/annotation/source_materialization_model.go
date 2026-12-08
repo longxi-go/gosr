@@ -21,10 +21,13 @@ import (
 
 // MaterializeOptions selects validated occurrences and the namespace of one
 // generated file. Emitted positions use package-path/filename identities so
-// outputs remain reproducible across checkouts. Imports is shared with the caller's other emitted declarations.
+// outputs remain reproducible across checkouts. Imports is shared with the
+// caller's other emitted declarations and is extended during materialization.
 type MaterializeOptions struct {
-	Usages       []core.Usage
-	PackagePath  string
+	Usages      []core.Usage
+	PackagePath string
+	// ReaderPrefix must be an identifier reserved by the caller for all emitted
+	// numbered readers and their Usage companions.
 	ReaderPrefix string
 	Imports      *imports.Set
 }

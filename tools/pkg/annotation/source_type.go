@@ -43,6 +43,8 @@ type TypeContext struct {
 // ResolveType checks type intent in a detached scope containing the caller's
 // original objects and imported packages. Annotation aliases supplement ordinary
 // imports without mutating a package or its scopes borrowed from a generator.
+// input.Position must belong to input.Package's checked file set when provided;
+// use token.NoPos for package-level resolution. ctx must be non-nil.
 func (f *SourceFile) ResolveType(ctx context.Context, input TypeContext) (types.Type, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -50,6 +52,8 @@ func (f *SourceFile) ResolveType(ctx context.Context, input TypeContext) (types.
 	if input.Package == nil {
 		return nil, errors.New(missingTypeContextMessage)
 	}
+	// 1. Flatten visible lexical objects from inner to outer scope, preserving
+	// original type identity while giving package-name objects a detached owner.
 	scope := types.NewPackage(input.Package.Path(), input.Package.Name())
 	objects := make(map[string]types.Object)
 	if input.Position.IsValid() {
@@ -74,6 +78,8 @@ func (f *SourceFile) ResolveType(ctx context.Context, input TypeContext) (types.
 		}
 		scope.Scope().Insert(object)
 	}
+	// 2. Add only referenced aliases, reusing imports from the caller's universe
+	// before loading another package. Conflicting lexical names remain errors.
 	parsed, aliases, err := f.normalizedReference(input.Expression)
 	if err != nil {
 		return nil, fmt.Errorf(invalidTypeExpressionFormat, input.Expression, err)
@@ -110,6 +116,7 @@ func (f *SourceFile) ResolveType(ctx context.Context, input TypeContext) (types.
 			scope.Scope().Insert(types.NewPkgName(token.NoPos, scope, alias, imported))
 		}
 	}
+	// 3. Expose exported dot-import members without replacing nearer names.
 	for _, path := range f.dotImports {
 		imported := findImportedPackage(input.Package, path, make(map[*types.Package]bool))
 		if imported == nil {
@@ -129,6 +136,7 @@ func (f *SourceFile) ResolveType(ctx context.Context, input TypeContext) (types.
 			}
 		}
 	}
+	// 4. Let go/types check constant bounds, generic arguments and type intent.
 	info := &types.Info{
 		Types: make(map[ast.Expr]types.TypeAndValue),
 	}

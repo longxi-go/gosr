@@ -75,6 +75,7 @@ func (c *SourceCompiler) SourceSnapshots() []SourceSnapshot {
 // policy. Explicit generated inputs remain required while incidental generated
 // outputs cannot recursively invalidate their own provenance.
 func (c *SourceCompiler) VerifySources(expected []SourceSnapshot) error {
+	// 1. Reselect current files rather than trusting cached package inventories.
 	verifier, err := NewSourceCompiler(c.ctx, c.options)
 	if err != nil {
 		return err
@@ -91,6 +92,8 @@ func (c *SourceCompiler) VerifySources(expected []SourceSnapshot) error {
 		if len(pkg.Errors) > 0 {
 			return fmt.Errorf(snapshotLoadAnnotationSourcesFormat, snapshot.PackagePath, pkg.Errors[0])
 		}
+		// 2. Previously consulted generated files remain explicit inputs; ordinary
+		// generated neighbors still follow the incidental-output exclusion rule.
 		for _, filename := range pkg.GoFiles {
 			content, err := verifier.sourceContent(filename)
 			if err != nil {
@@ -107,6 +110,7 @@ func (c *SourceCompiler) VerifySources(expected []SourceSnapshot) error {
 				actual = found.Sources
 			}
 		}
+		// 3. Check additions/removals as well as changed bytes in existing inputs.
 		if len(actual) != len(snapshot.Sources) {
 			return fmt.Errorf(annotationSourceInventoryChangedForFormat, snapshot.PackagePath)
 		}

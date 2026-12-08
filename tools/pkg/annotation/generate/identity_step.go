@@ -54,11 +54,15 @@ func planIdentities(ctx context.Context, s *invocation) error {
 }
 
 func (s *invocation) planPackage(compiler *annotation.SourceCompiler, pkg *packages.Package) error {
+	// 1. Inventory handwritten methods and names across active and inactive
+	// source before assigning generated files and import aliases.
 	sources, err := s.ownerSources(pkg)
 	if err != nil {
 		return err
 	}
 	groups := make(map[string]*ownerGroup)
+	// 2. Discover active schemas and group missing methods by effective build
+	// selection; inactive handwritten methods must still exclude their variants.
 	for _, file := range sources.files {
 		source, err := compiler.File(file.fset, file.ast)
 		if err != nil {
@@ -81,6 +85,8 @@ func (s *invocation) planPackage(compiler *annotation.SourceCompiler, pkg *packa
 				return fmt.Errorf(ownerConflictFormat, position)
 			}
 			methods := sources.manual[identity.Name]
+			// Validate selected handwritten signatures later against the complete
+			// overlay; generating a replacement here would hide conflicts.
 			if methods.selected {
 				continue
 			}
@@ -100,6 +106,7 @@ func (s *invocation) planPackage(compiler *annotation.SourceCompiler, pkg *packa
 			group.names = append(group.names, identity.Name)
 		}
 	}
+	// 3. Stabilize method order independently of source declaration order.
 	for _, group := range groups {
 		slices.Sort(group.names)
 	}

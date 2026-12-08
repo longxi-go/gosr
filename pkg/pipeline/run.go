@@ -34,9 +34,13 @@ const (
 // roll it back. steps must be non-nil and have nonblank names used in diagnostics.
 func Run[S any](ctx context.Context, state S, steps ...Step[S]) error {
 	for index, step := range steps {
+		// 1. Check admission between stages; an empty pipeline or cancellation
+		// after the final stage does not replace a completed result.
 		if err := ctx.Err(); err != nil {
 			return err
 		}
+		// 2. Validate this stage before invoking it. Earlier stages are not
+		// rolled back if a later declaration is invalid.
 		if step == nil {
 			return fmt.Errorf(pipelineStepIsNilFormat, index)
 		}
@@ -44,6 +48,8 @@ func Run[S any](ctx context.Context, state S, steps ...Step[S]) error {
 		if strings.TrimSpace(name) == "" {
 			return fmt.Errorf(pipelineStepHasABlankNameFormat, index)
 		}
+		// 3. Execute against the same caller-owned state and retain the cause
+		// with the sampled stage name. Stage-local cancellation belongs here.
 		if err := step.Execute(ctx, state); err != nil {
 			return fmt.Errorf(stepErrorFormat, name, err)
 		}

@@ -126,5 +126,5 @@ returns no value outside an active binding; it never constructs a mock.
 The adapter owns response commitment, failure mapping and framework-specific
 abort behavior. A committed response must not be rewritten. Revoking Context
 lookup does not make a saved native writer safe after request completion.
-`pkg/web/webtest` supplies explicit MockRequest and MockResponse constructors for
-tests; they grant no authentication or container ownership.
+`pkg/web/webtest.NewRequest` and `NewResponse` create explicit `MockRequest` and
+`MockResponse` test values; they grant no authentication or container ownership.

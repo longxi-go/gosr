@@ -38,6 +38,8 @@ const (
 // Parse validates every visible application, including known foreign domains.
 // Consumers interpret only their canonical definition identities after this
 // shared validation, rather than configuring parser visibility by processor.
+// group is one declaration's comment group; target is supplied by the caller's
+// semantic AST traversal. Duplicate checks apply within that group, in source order.
 func (f *SourceFile) Parse(group *ast.CommentGroup, target core.Target) ([]core.Usage, error) {
 	if err := f.compiler.ctx.Err(); err != nil {
 		return nil, err
@@ -61,6 +63,8 @@ func (f *SourceFile) Parse(group *ast.CommentGroup, target core.Target) ([]core.
 		if err != nil {
 			return nil, f.problem(comment.Pos(), err.Error())
 		}
+		// 1. Canonicalize spelling before target and duplicate checks so aliases
+		// cannot bypass a schema's placement or repeatability constraints.
 		identity, err := f.identity(reference)
 		if err != nil {
 			return nil, f.problem(comment.Pos(), err.Error())
@@ -85,6 +89,8 @@ func (f *SourceFile) Parse(group *ast.CommentGroup, target core.Target) ([]core.
 			Target:     target,
 			Position:   f.position(comment.Pos()),
 		}
+		// 2. Emit values in schema order and preserve supplied/default/absent
+		// origins independently of whether the effective value is zero or empty.
 		for _, attribute := range schema.definition.Attributes {
 			value := core.AttributeValue{
 				Name:   attribute.Name,
@@ -112,6 +118,7 @@ func (f *SourceFile) Parse(group *ast.CommentGroup, target core.Target) ([]core.
 			}
 			usage.Attributes = append(usage.Attributes, value)
 		}
+		// 3. Diagnose leftover attributes deterministically after known fields.
 		if len(values) > 0 {
 			names := make([]string, 0, len(values))
 			for name := range values {

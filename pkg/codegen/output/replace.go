@@ -26,6 +26,8 @@ func (s stagedFiles) replace(ctx context.Context, files []artifact.File, owns Ow
 		if err := ctx.Err(); err != nil {
 			return err
 		}
+		// Ownership may have changed since preflight; recheck immediately before
+		// publication. Callbacks can also cancel, so inspect ctx again afterward.
 		if _, _, err := readOwned(file.Path, owns); err != nil {
 			return err
 		}
@@ -35,6 +37,7 @@ func (s stagedFiles) replace(ctx context.Context, files []artifact.File, owns Ow
 		if err := os.Rename(s[file.Path], file.Path); err != nil {
 			return err
 		}
+		// A successful rename consumes this stage; cleanup owns only leftovers.
 		delete(s, file.Path)
 	}
 	return nil
@@ -45,6 +48,8 @@ func removeStale(ctx context.Context, paths []string, owns OwnershipFunc) error 
 		if err := ctx.Err(); err != nil {
 			return err
 		}
+		// Recheck the selected file at removal time without claiming paths that
+		// disappeared or changed owners after the original plan was prepared.
 		if _, exists, err := readOwned(path, owns); err != nil {
 			return err
 		} else if !exists {

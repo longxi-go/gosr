@@ -53,11 +53,15 @@ type overlayManifest struct {
 // bytes without marking every dependency export invalid in go/packages. Existing
 // driver/overlay policies retain the native go/packages path.
 func prepareRootOverlay(config *packages.Config, patterns []string) (func() error, error) {
+	// 1. Preserve go/packages identity and driver semantics unless every input
+	// can be represented by the native manifest.
 	if !rootOverlayEligible(config, patterns) {
 		return func() error {
 			return nil
 		}, nil
 	}
+	// 2. Materialize replacement bytes in a private directory. Every failure
+	// cleans up immediately; success transfers cleanup to Load.
 	temporary, err := os.MkdirTemp("", overlayDirectoryPattern)
 	if err != nil {
 		return nil, err
@@ -83,6 +87,8 @@ func prepareRootOverlay(config *packages.Config, patterns []string) (func() erro
 	if err := os.WriteFile(filename, data, overlayFilePermissions); err != nil {
 		return nil, errors.Join(err, cleanup())
 	}
+	// 3. Route root parsing through the same bytes as the Go command, keeping
+	// a caller-provided parser and clearing the original overlay to retain exports.
 	overlay := config.Overlay
 	parse := config.ParseFile
 	config.ParseFile = func(fset *token.FileSet, filename string, source []byte) (*ast.File, error) {
@@ -99,6 +105,8 @@ func prepareRootOverlay(config *packages.Config, patterns []string) (func() erro
 	return cleanup, nil
 }
 
+// rootOverlayEligible requires the entire overlay to use one loading path.
+// A mixed manifest could lose alias matching or bypass a custom driver.
 func rootOverlayEligible(config *packages.Config, patterns []string) bool {
 	if len(config.Overlay) == 0 || config.Mode&packages.NeedTypes == 0 || config.Mode&packages.NeedDeps != 0 {
 		return false

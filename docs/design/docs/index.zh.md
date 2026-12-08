@@ -20,10 +20,11 @@ flowchart TB
 
 | 领域 | 公开包 | 可观察行为 |
 | --- | --- | --- |
-| [注释注解](contracts/annotations.zh.md) | `pkg/annotation`、`pkg/annotation/{meta,ioc,props,http}` | 注解标识、类型化值、属性填写状态、默认值及标准 Schema |
+| [注释注解](contracts/annotations.zh.md) | `pkg/annotation`、`pkg/annotation/{meta,ioc,props,http,aop}` | 注解标识、类型化值、属性填写状态、默认值及标准 Schema |
 | [IoC 与生命周期](contracts/ioc-contracts.zh.md) | `pkg/ioc`、`pkg/lifecycle` | 元数据、查询、注册、作用域、所有权和生命周期转换 |
 | [排序与事件](contracts/events-ordering.zh.md) | `pkg/ordered`、`pkg/event` | 优先级分组、类型匹配、同步投递和取消 |
 | [环境](contracts/environment.zh.md) | `pkg/environment` | 不可变值、属性解析、Profile、快照发布和类型化绑定 |
+| [AOP 与 HTTP 调用](contracts/aop.zh.md) | `pkg/aop`、`pkg/web`、`pkg/web/webtest` | 静态方法元数据、续体、观测、链装配与显式请求绑定 |
 
 规范规定实现方的义务。包内辅助功能还提供元数据校验、副本隔离、不可变值和分类错误等具体操作。
 包注释和可执行样例说明公开 API。

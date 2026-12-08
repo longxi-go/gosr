@@ -38,6 +38,7 @@ const (
 )
 
 func sourceConstraint(file sourceFile) (string, error) {
+	// 1. Prefer go:build; combine legacy lines only when no modern line exists.
 	var explicit constraint.Expr
 	var legacy constraint.Expr
 	for _, group := range file.ast.Comments {
@@ -72,6 +73,8 @@ func sourceConstraint(file sourceFile) (string, error) {
 	if explicit != nil {
 		value = explicit.String()
 	}
+	// 2. Preserve implicit filename and cgo constraints when the generated
+	// method moves into a filename without those original selectors.
 	var implicit []string
 	if filename := packageload.FilenameConstraint(filepath.Base(file.path)); filename != "" {
 		implicit = append(implicit, filename)

@@ -24,7 +24,7 @@ import (
 // MockRequest uses the standard HTTP test request without a second request model.
 type MockRequest = http.Request
 
-// MockResponse preserves standard recorder inspection and streaming semantics.
+// MockResponse preserves standard recorder inspection and Flush tracking.
 type MockResponse = httptest.ResponseRecorder
 
 // NewRequest creates a request for an explicitly bound in-memory exchange.

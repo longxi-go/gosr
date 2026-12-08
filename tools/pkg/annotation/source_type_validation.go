@@ -56,6 +56,8 @@ func (f *SourceFile) validateReference(value core.Value) (core.Value, error) {
 	if !ok {
 		return value, nil
 	}
+	// 1. Validate syntactic type positions and retain declaration references
+	// before go/types folds constants or erases source aliases.
 	var canonical core.Identity
 	parsed, aliases, err := f.normalizedReference(reference.Expression)
 	if err != nil {
@@ -88,6 +90,8 @@ func (f *SourceFile) validateReference(value core.Value) (core.Value, error) {
 			Name:        selector.Sel.Name,
 		}
 	}
+	// 2. Load the local universe only when the expression actually uses local
+	// declarations; imported-only references need no application type graph.
 	universe := types.NewPackage(validationPackagePath, validationPackageName)
 	if len(validation.usedLocals) > 0 {
 		local, err := f.localTypePackage()
@@ -116,6 +120,8 @@ func (f *SourceFile) validateReference(value core.Value) (core.Value, error) {
 			}
 		}
 	}
+	// 3. Check semantic type intent and retain the resulting type provenance.
+	// The original expression spelling remains part of the returned value.
 	typ, err := f.ResolveType(f.compiler.ctx, TypeContext{
 		Package:    universe,
 		Expression: reference.Expression,

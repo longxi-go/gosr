@@ -66,6 +66,7 @@ func (e *Error) Error() string {
 	return strings.Join(parts, errorSeparator)
 }
 
+// Unwrap preserves the operational cause, including for a nil receiver.
 func (e *Error) Unwrap() error {
 	if e == nil {
 		return nil
@@ -73,6 +74,8 @@ func (e *Error) Unwrap() error {
 	return e.Cause
 }
 
+// Is matches a nonempty framework category independently of diagnostic context.
+// Causes remain discoverable through Unwrap.
 func (e *Error) Is(target error) bool {
 	other, ok := target.(*Error)
 	return ok && e != nil && other != nil && e.Code != "" && e.Code == other.Code

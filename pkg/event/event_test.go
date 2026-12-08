@@ -57,6 +57,8 @@ func TestTypedNilRetainsPointerEventIdentity(t *testing.T) {
 // the Listener type constraint. It checks the real production declarations,
 // rather than a copied definition or a runtime pretending to enforce typing.
 func TestCompilerEnforcesEventBoundary(t *testing.T) {
+	// 1. Parse the actual production package so the test cannot pass against
+	// an independently copied, accidentally stronger contract.
 	fset := token.NewFileSet()
 	entries, err := os.ReadDir(".")
 	if err != nil {
@@ -73,6 +75,7 @@ func TestCompilerEnforcesEventBoundary(t *testing.T) {
 		}
 		files = append(files, file)
 	}
+	// 2. Type-check the production boundary once for all external consumers.
 	standard := importer.Default()
 	configuration := types.Config{
 		Importer: standard,
@@ -105,6 +108,8 @@ func TestCompilerEnforcesEventBoundary(t *testing.T) {
 			"does not implement",
 		},
 	}
+	// 3. Compile both accepted and deliberately rejected external usages
+	// against that checked package, preserving independent diagnostics.
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			source, err := os.ReadFile(filepath.Join("testdata", tc.fixture))

@@ -32,6 +32,7 @@ const (
 // code. It does not replace Go assignability checks, accessibility checks or
 // consumer rules such as rejecting a blank Bean name or validating a scope.
 func (d Definition) Validate() error {
+	// 1. Validate canonical identity and the closed set of semantic targets.
 	if err := d.Identity.Validate(); err != nil {
 		return err
 	}
@@ -45,6 +46,8 @@ func (d Definition) Validate() error {
 		}
 		targets[target] = true
 	}
+	// 2. For each attribute, reject ambiguous keys before checking its shape
+	// and default. Go assignability remains the source compiler's responsibility.
 	attributes := make(map[string]bool, len(d.Attributes))
 	for _, attribute := range d.Attributes {
 		if attribute.Name == "" || attributes[attribute.Name] {
@@ -73,6 +76,8 @@ func (t AttributeType) validate() error {
 			return nil
 		}
 	case ListKind:
+		// Lists have one scalar/reference element shape; recursive lists are
+		// outside the portable annotation grammar.
 		if t.Element != nil && t.Element.Kind != ListKind {
 			return t.Element.validate()
 		}

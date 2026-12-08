@@ -151,8 +151,11 @@ methods exist. `SourceCompiler.Definition(identity)` validates a source Schema;
 `ValidateRuntime(identity)` additionally checks its value-receiver identity method.
 
 `Materialize(MaterializeOptions)` accepts checked Usages, PackagePath, ReaderPrefix
-and the caller's `*imports.Set`. It returns declaration fragments and ordered
-record expressions without writing. Concrete readers reconstruct supported
+and the caller's `*imports.Set`. Reserve `ReaderPrefix` for the generated numbered
+readers and their `Usage` companions. The call extends the shared import set;
+imports accumulated before a later failure remain in that set. It returns
+declaration fragments and ordered record expressions without writing files.
+Concrete readers reconstruct supported
 attributes with independent slice storage. Usage readers retain effective values,
 presence, origins and positions. Assemble the declarations and records into the
 owning generator's output, format it and type-check the complete overlay before

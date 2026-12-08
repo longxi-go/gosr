@@ -45,7 +45,7 @@ flowchart TB
 源码编译器加载显式选择的定义包，不执行初始化。使用方根据声明种类确定注解的目标位置，
 执行领域位置限制并处理注解；其他领域的已知 Schema 同样接受通用校验。
 Gosr 声明可移植的 HTTP 注解；Controller 管理、路由分析和后端集成由使用方负责。
-Gosr 不提供 HTTP 服务端或路由实现。可移植的 AOP Schema 与调用契约见 [AOP 与 HTTP 调用](contracts/aop.md)。
+Gosr 不提供 HTTP 服务端或路由实现。可移植的 AOP Schema 与调用契约见 [AOP 与 HTTP 调用](contracts/aop.zh.md)。
 注解语法、类型引用边界和生成依赖输入见[注释注解](contracts/annotations.zh.md)。
 
 ## 独立工具模块 {#_4}

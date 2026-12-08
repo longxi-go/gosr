@@ -27,6 +27,8 @@ const (
 	refuseToModifyUnownedFileFormat   = "refuse to modify unowned file %s"
 )
 
+// readOwned rejects nonregular destinations before invoking consumer policy.
+// The callback receives a copy so it cannot alter the later no-op comparison.
 func readOwned(path string, owns OwnershipFunc) ([]byte, bool, error) {
 	info, err := os.Lstat(path)
 	if os.IsNotExist(err) {
@@ -48,6 +50,8 @@ func readOwned(path string, owns OwnershipFunc) ([]byte, bool, error) {
 	return current, true, nil
 }
 
+// parentDirectories checks every existing ancestor without following symlinks;
+// missing ancestors may be created later during staging.
 func parentDirectories(path string) error {
 	for dir := filepath.Dir(path); ; dir = filepath.Dir(dir) {
 		info, err := os.Lstat(dir)

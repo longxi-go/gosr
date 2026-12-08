@@ -78,6 +78,7 @@ func (s *invocation) handwrittenPackage(paths []string) (string, error) {
 		if err != nil {
 			return "", err
 		}
+		// An ambiguous handwritten package name cannot authorize a repair.
 		if name != "" && name != file.Name.Name {
 			return "", nil
 		}

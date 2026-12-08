@@ -43,6 +43,8 @@ func (f *SourceFile) canonicalDefault(value core.Value) (core.Value, error) {
 	if !ok {
 		return value, nil
 	}
+	// Resolve in the schema declaration's universe before serializing package
+	// paths; preserving only a local alias would change meaning at the usage site.
 	universe, err := f.localTypePackage()
 	if err != nil {
 		return core.Value{}, err
@@ -63,6 +65,8 @@ func (f *SourceFile) canonicalDefault(value core.Value) (core.Value, error) {
 	if err != nil {
 		return core.Value{}, err
 	}
+	// Composite defaults must also reject private named components, even when
+	// the outer type itself has no name.
 	var inaccessible bool
 	ast.Inspect(expression, func(node ast.Node) bool {
 		if selector, ok := node.(*ast.SelectorExpr); ok && !selector.Sel.IsExported() {
