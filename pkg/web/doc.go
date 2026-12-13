@@ -12,8 +12,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package web defines a framework-independent HTTP exchange and explicit Context
-// binding. A binding grants access only during the originating request; retaining
-// a Context or an exchange does not extend the native request/writer lifetime.
-// Implementations preserve their transport's response-commit semantics.
+// Package web defines interface contracts for server-side HTTP requests,
+// responses, headers and exchanges. Request headers are read-only; response
+// headers remain writable until the response commits. Framework adapters own
+// transport objects and expose them through these contracts without changing
+// their request lifetime.
+//
+// Bind associates one Exchange with a Context for AOP and interceptor use. The
+// binding is explicit and revocable; a retained Context does not extend the
+// host request or response lifetime.
 package web

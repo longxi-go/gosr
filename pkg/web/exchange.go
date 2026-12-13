@@ -15,33 +15,29 @@
 package web
 
 import (
-	"errors"
-	"net/http"
+	"fmt"
 )
 
-const invalidExchangeMessage = "HTTP exchange requires a request and response writer"
-
-// Exchange pairs the native request and effective response writer. It does not
-// duplicate routing, serialization, authentication or application scope APIs.
+// Exchange pairs one server Request with the live Response for that dispatch.
+// It does not own either object's lifetime or add routing and application state.
 type Exchange interface {
-	// Request returns the effective native request; it is not a detached copy.
-	Request() *http.Request
-	// Response returns the effective writer, including transport wrappers.
-	Response() http.ResponseWriter
+	// Request returns the request associated with this dispatch.
+	Request() Request
+
+	// Response returns the live response associated with this dispatch.
+	Response() Response
 }
 
 type exchange struct {
-	request  *http.Request
-	response http.ResponseWriter
+	request  Request
+	response Response
 }
 
-// NewExchange preserves the effective transport objects, including writer
-// wrappers responsible for commitment, streaming and connection takeover.
-// request and response must be non-nil. Neither is copied or closed; their
-// transport retains ownership and determines when they may be accessed.
-func NewExchange(request *http.Request, response http.ResponseWriter) (Exchange, error) {
+// NewExchange pairs the exact Request and Response handles. Neither object is
+// copied, closed or retained beyond the host dispatch lifetime.
+func NewExchange(request Request, response Response) (Exchange, error) {
 	if request == nil || response == nil {
-		return nil, errors.New(invalidExchangeMessage)
+		return nil, fmt.Errorf("%w: request and response are required", ErrInvalidExchange)
 	}
 	return exchange{
 		request:  request,
@@ -49,10 +45,10 @@ func NewExchange(request *http.Request, response http.ResponseWriter) (Exchange,
 	}, nil
 }
 
-func (e exchange) Request() *http.Request {
+func (e exchange) Request() Request {
 	return e.request
 }
 
-func (e exchange) Response() http.ResponseWriter {
+func (e exchange) Response() Response {
 	return e.response
 }

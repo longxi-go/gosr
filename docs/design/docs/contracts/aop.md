@@ -4,8 +4,8 @@
 flowchart LR
     S[Source annotations] --> C[Static selection and type checking]
     C --> P[Generated business proxy]
-    P --> J[JoinPoint / Signature]
-    P --> A[Advice chain]
+    P --> J[MethodInvocation]
+    J --> A[MethodInterceptor chain]
     A --> T[Target method]
     H[HTTP adapter] --> E[Context-bound Exchange]
     E --> A
@@ -25,7 +25,7 @@ identified by `MethodIdentity{BeanID, Name}`; all exposed interface memberships
 remain available through `Interfaces()`.
 
 `Parameters()` provides index, declared name, static `TypeDescriptor` and
-variadicness. `Args()` provides node-local argument slots with the same static
+variadicness. `Arguments()` provides node-local argument slots with the same static
 descriptors. Slots are copied; referenced pointers, slices and maps retain normal
 Go sharing. There is no reflection-based type inference or mutable argument table.
 
@@ -35,28 +35,50 @@ data. `Signature.Lookup[T]()` delegates to the Annotation query contract and
 returns `option.Option[T]`; `LookupAll[T]()` preserves occurrence order. Effective
 annotation provenance can retain several declarations through `Usage.Sources`.
 
-## Continuation capabilities
+## Interception contract
 
-| Contract | Responsibility |
-| --- | --- |
-| `JoinPoint` | Read the current Signature and shallow argument snapshot |
-| `ProceedingJoinPoint` | Advance a compatible common Context/error chain once |
-| `TypedJoinPoint[F]` | Obtain `Next() F` with the exact business signature |
-| `ReplayJoinPoint[F]` | Obtain an explicit replay function with the exact managed signature |
-| `Observer` | Receive an `Observation` and return an optional `ObservationExitFunc`; the framework advances the chain |
+`MethodInterceptor.Invoke(MethodInvocation) InvocationResult` is the common
+extension point for method interception. Every node receives the same call-local
+contract and controls whether to continue. `MethodInvocation` embeds `JoinPoint`
+and exposes the current `Signature`, a shallow `Arguments()` snapshot, the
+effective `Context`, `Proceed()` and `ProceedWith(ctx, arguments)`. `Proceed`
+advances once with the current values; `ProceedWith` supplies values for the
+downstream segment. Neither operation changes arguments already received by an
+outer interceptor.
+
+`InvocationResult` carries non-error results in `Values []Value` and the method's
+trailing `Err error`. A non-nil error with no result values is a short circuit;
+the generated method bridge supplies zero values for the declared non-error
+results. Otherwise `Values` must contain the complete non-error result tuple.
+IoC validates this shape during dispatch and emits statically typed assignments
+at each generated method boundary.
+
+`Value` keeps its erased storage private. `ValueOf[T]` records the source type,
+including a typed nil; `ValueAs[T]` extracts only that exact source type. The
+generated bridge then uses ordinary Go assignment to pass a value to a declared
+parameter type. A zero `Value` is invalid. This preserves compile-time
+assignability rules without runtime type inspection or reflection.
+
+`ReplayMethodInvocation` is an optional capability on the same invocation frame.
+It provides explicit downstream replay without changing the single-use semantics
+of `Proceed`. `Observer` is adapted to `MethodInterceptor`; it receives a
+read-only observation and the framework advances the chain after entry.
 
 Ordinary continuations cannot be reused, called concurrently or retained after
-their Advice returns. Protocol misuse is a recognizable `aop:protocol_misuse`
-panic. Replacements passed to typed Next affect only the downstream invocation;
-they do not rewrite outer value parameters. Context replacement must retain the
-call identity and cannot remove required cancellation, deadlines or owner checks.
+their Advice returns. Invalid continuation use returns a typed
+`aop:protocol_misuse` error through `InvocationResult.Err`; it does not use panic
+as a protocol signal. Panics raised by the target or Advice retain their normal
+Go propagation semantics. Context replacement must retain the call identity and
+cannot remove required cancellation, deadlines or owner checks. IoC-generated
+business proxies require the method's final result to be the standard `error`
+type; the public business signature otherwise remains unchanged.
 
-Replay is a separate capability for methods with the leading Context and trailing
-error channels. Every attempt receives explicit typed inputs and rebuilds
-downstream execution state. It does not clone or roll back business data. Attempt
-resources must finish cleanup before another attempt; cleanup failure prevents
-further replay along the affected active invocation ancestry. Retry policy and
-execution mechanics remain separate implementation responsibilities.
+Replay is available only for methods whose signature supplies the leading
+Context and trailing error channels. Each attempt receives an explicit argument
+snapshot and rebuilds downstream execution state. Replay does not clone or roll
+back business data. Attempt resources must finish cleanup before another attempt;
+cleanup failure prevents further replay along the affected active invocation
+ancestry. Retry policy and execution mechanics remain separate responsibilities.
 
 ## Observation
 
@@ -118,13 +140,34 @@ processor does not prevent normal assembly.
 
 ## HTTP Exchange
 
-`Exchange.Request()` and `Exchange.Response()` expose the native
-`*http.Request` and `http.ResponseWriter`. An adapter must explicitly call
-`web.Bind` and revoke the binding after request processing. `web.Lookup(ctx)`
-returns no value outside an active binding; it never constructs a mock.
+`Exchange` pairs portable `Request` and `Response` interfaces. A Request exposes
+the incoming method, a URL value, a one-shot body reader, the peer address when
+available, and a read-only `Header`. Header field names are case-insensitive;
+`Values` returns an independent slice and `Names` is unique and sorted. Request
+header writes return `web.ErrReadOnlyHeader`.
 
-The adapter owns response commitment, failure mapping and framework-specific
-abort behavior. A committed response must not be rewritten. Revoking Context
-lookup does not make a saved native writer safe after request completion.
-`pkg/web/webtest.NewRequest` and `NewResponse` create explicit `MockRequest` and
-`MockResponse` test values; they grant no authentication or container ownership.
+Response models the live output stream. A new response selects status 200;
+`SetStatusCode` changes the provisional final status. Header changes remain
+available until commitment. `Commit` sends status and headers without a body;
+the first body `Write` or supported `Flush` commits automatically. Committed
+responses reject later status and header changes. This contract covers final
+status codes from 200 through 599; informational responses and connection
+hijacking remain transport-level operations.
+
+An adapter explicitly calls `web.Bind` and revokes the binding when request
+processing ends. `web.Lookup(ctx)` returns no value outside an active binding;
+it never constructs a mock. Gosr does not expose a native request or writer, and
+revocation does not extend either transport object's lifetime.
+
+An Around Advice may write an authentication rejection through
+`Exchange.Response()` and omit its continuation when its declared result permits
+a short circuit. Writing or committing the response makes that choice visible
+to the adapter. The Gin adapter aborts later native handlers after the AOP chain
+unwinds. If an error occurs before commitment, the configured error policy maps
+it; after commitment, the adapter reports the error without replacing the
+response.
+
+`pkg/web/webtest.NewRequest` and `NewResponse` return interface-based test
+fixtures backed by private implementations. They grant no authentication or
+container ownership; tests bind them with the same `web.NewExchange` and
+`web.Bind` contracts used by adapters.

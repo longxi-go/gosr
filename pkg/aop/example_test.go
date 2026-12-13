@@ -33,3 +33,13 @@ func ExampleNewSignature() {
 	fmt.Println(signature.Identity().BeanID, signature.Name(), len(signature.Parameters()))
 	// Output: orders Refresh 0
 }
+
+func ExampleValueOf() {
+	value := aop.ValueOf("order-42")
+	orderID, err := aop.ValueAs[string](value)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(orderID)
+	// Output: order-42
+}

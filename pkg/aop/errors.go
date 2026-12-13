@@ -16,7 +16,8 @@ package aop
 
 import "strings"
 
-// Code classifies framework failures independently of business errors.
+// Code classifies framework failures independently of business errors. Its
+// string form uses the stable "aop:" prefix for diagnostics and log searches.
 type Code string
 
 const (
@@ -33,6 +34,8 @@ const (
 	ProtocolMisuse    Code = codePrefix + "protocol_misuse"
 	AdmissionRejected Code = codePrefix + "admission_rejected"
 	CleanupFailed     Code = codePrefix + "cleanup_failed"
+	InvalidValue      Code = codePrefix + "invalid_value"
+	InvalidArgument   Code = codePrefix + "invalid_argument"
 	InvalidResult     Code = codePrefix + "invalid_result"
 	AssemblyFailed    Code = codePrefix + "assembly_failed"
 )

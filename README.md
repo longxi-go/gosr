@@ -29,7 +29,7 @@ flowchart TB
 | Ordering | `pkg/ordered` | [Precedence groups and ordering rules](docs/design/docs/contracts/events-ordering.md) |
 | Events | `pkg/event` | [Typed events, synchronous publication and listeners](docs/design/docs/contracts/events-ordering.md) |
 | Environment | `pkg/environment` | [Values, property resolution, profiles, snapshots and typed binding](docs/design/docs/contracts/environment.md) |
-| AOP and HTTP invocation | `pkg/aop`, `pkg/web`, `pkg/web/webtest` | [Method metadata, continuations, observation, assembly and Exchange](docs/design/docs/contracts/aop.md) |
+| AOP and HTTP invocation | `pkg/aop`, `pkg/web`, `pkg/web/webtest` | [MethodInterceptor, MethodInvocation, typed values, observation, assembly and Exchange](docs/design/docs/contracts/aop.md) |
 
 Optional [pipeline](docs/design/docs/contracts/pipeline.md) and
 [code-generation helpers](docs/design/docs/contracts/codegen.md) provide executable

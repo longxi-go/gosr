@@ -4,8 +4,8 @@
 flowchart LR
     S[源码注解] --> C[静态选择与类型校验]
     C --> P[生成的业务代理]
-    P --> J[JoinPoint / Signature]
-    P --> A[Advice 调用链]
+    P --> J[MethodInvocation]
+    J --> A[MethodInterceptor 调用链]
     A --> T[目标方法]
     H[HTTP 适配器] --> E[绑定到 Context 的 Exchange]
     E --> A
@@ -22,7 +22,7 @@ flowchart LR
 显式暴露的接口归属。
 
 `Parameters()` 提供索引、声明名称、静态 `TypeDescriptor` 和可变参数标记。
-`Args()` 提供当前节点的参数槽及对应类型描述。参数槽被复制，指针、slice 和 map
+`Arguments()` 提供当前节点的参数槽及对应类型描述。参数槽被复制，指针、slice 和 map
 仍遵循 Go 的共享语义。框架不通过反射推断类型，也不提供可变的全链参数表。
 
 只有首位标准 `context.Context` 与末位标准 `error` 是框架通道，其余位置的
@@ -30,24 +30,38 @@ Context 参数和 error 结果均为业务数据。`Signature.Lookup[T]()` 委�
 查询并返回 `option.Option[T]`；`LookupAll[T]()` 保留出现顺序。合并后的注解可以
 通过 `Usage.Sources` 保留多个来源声明。
 
-## 续体能力
+## 拦截契约
 
-| 契约 | 职责 |
-| --- | --- |
-| `JoinPoint` | 读取当前 Signature 和参数浅快照 |
-| `ProceedingJoinPoint` | 对兼容的 Context/error 调用链推进一次 |
-| `TypedJoinPoint[F]` | 获取与业务签名一致的 `Next() F` |
-| `ReplayJoinPoint[F]` | 获取签名一致的显式托管重放函数 |
-| `Observer` | 接收 `Observation` 并返回可选的 `ObservationExitFunc`，由框架推进下游 |
+`MethodInterceptor.Invoke(MethodInvocation) InvocationResult` 是方法拦截的统一扩展
+接口。每个节点接收同一套调用局部契约，并决定是否继续。`MethodInvocation` 内嵌
+`JoinPoint`，提供当前 `Signature`、参数浅快照 `Arguments()`、生效的 `Context`、
+`Proceed()` 和 `ProceedWith(ctx, arguments)`。`Proceed` 使用当前值向下推进一次；
+`ProceedWith` 为下游调用段传入替换值。两者都不会修改外层拦截器已接收的参数。
 
-普通续体不得重复、并发或在所属 Advice 返回后调用。协议误用触发可识别的
-`aop:protocol_misuse` panic。类型化 Next 的替换参数仅传递给下游，不回写外层的值
-参数。替换 Context 必须保留调用身份，不能移除必需的取消、deadline 和所有者校验。
+`InvocationResult` 使用 `Values []Value` 携带非 error 返回值，并用末尾的 `Err error`
+表示方法的 error 返回位。非 nil error 且 `Values` 为空表示短路；生成的方法桥接会为
+声明的非 error 返回值补零值。其他情况下，`Values` 必须包含完整的非 error 返回元组。
+IoC 在分发时校验此结构，并在生成的方法边界执行静态类型赋值。
 
-Replay 是独立能力，仅适用于具有首位 Context 和末位 error 通道的方法。每次尝试
-显式传入类型化参数，并重建下游执行状态；框架不复制或回滚业务数据。前次尝试的
-资源清理完成后才能继续。清理失败会禁止当前调用及受影响的活动祖先继续重放。
-重试策略与尝试执行机制由实现方分别承担。
+`Value` 不公开被擦除类型的存储。`ValueOf[T]` 记录源类型，包括有类型的 nil；
+`ValueAs[T]` 只提取完全相同的源类型。随后生成的桥接代码通过普通 Go 赋值把值传给
+声明类型。零值 `Value` 无效。该设计保留 Go 的静态赋值规则，不在运行时检查类型或
+使用反射。
+
+`ReplayMethodInvocation` 是同一调用帧上的可选能力，可显式重新执行下游，而不改变
+`Proceed` 的单次调用语义。`Observer` 适配到 `MethodInterceptor`；它接收只读观测，
+由框架在入口回调之后推进调用链。
+
+普通续体不得重复、并发或在所属 Advice 返回后调用。续体协议误用通过
+`InvocationResult.Err` 返回带有 `aop:protocol_misuse` 分类的类型化错误，不以 panic
+作为协议错误信号。目标方法或 Advice 主动触发的 panic 仍按 Go 的传播语义处理。
+替换 Context 必须保留调用身份，不能移除必需的取消、deadline 和所有者校验。IoC
+生成的业务代理要求方法的最后一个返回值为标准 `error` 类型；其余公开业务签名保持不变。
+
+Replay 仅适用于具有首位 Context 和末位 error 通道的方法。每次尝试显式接收参数
+快照，并重建下游执行状态；框架不复制或回滚业务数据。前次尝试的资源清理完成后
+才能继续。清理失败会禁止当前调用及受影响的活动祖先继续重放。重试策略与尝试执行
+机制由实现方分别承担。
 
 ## 观测通知
 
@@ -100,11 +114,25 @@ panic，独立报告观测回调产生的附加 panic。框架显式管理的清
 
 ## HTTP Exchange
 
-`Exchange.Request()` 和 `Exchange.Response()` 分别暴露原生 `*http.Request`
-与 `http.ResponseWriter`。适配器必须显式调用 `web.Bind`，并在请求处理结束后撤销
-绑定。`web.Lookup(ctx)` 在没有有效绑定时返回空值，不自动创建 Mock。
+`Exchange` 组合可移植的 `Request` 与 `Response` 接口。Request 提供收到的 HTTP 方法、
+URL 值、一次性请求体读取器、可用时的对端地址，以及只读 `Header`。Header 名称
+按大小写不敏感方式访问；`Values` 返回独立切片，`Names` 返回去重后的排序名称。
+写入 Request Header 会返回 `web.ErrReadOnlyHeader`。
 
-响应提交、错误映射与框架的 abort 行为由适配器负责。响应已经提交时不得重新
-写入。撤销 Context 查询不会让调用方保存的原生 writer 在请求结束后仍可安全使用。
-`pkg/web/webtest.NewRequest` 与 `NewResponse` 显式创建 `MockRequest`、
-`MockResponse` 测试值，不赋予认证身份或容器资源所有权。
+Response 表示实时响应输出。新响应的状态码为 200；`SetStatusCode` 设置尚未提交的
+最终状态。响应提交前可以修改 Header。`Commit` 只发送状态与 Header；首次调用
+`Write` 或支持的 `Flush` 会自动提交。提交后修改状态或 Header 会失败。该契约支持
+200 至 599 的最终状态码；信息响应与连接劫持仍属于传输层操作。
+
+适配器显式调用 `web.Bind`，并在请求处理结束时撤销绑定。没有有效绑定时，
+`web.Lookup(ctx)` 返回空值，不会自动创建 Mock。Gosr 不暴露原生请求对象或 writer；
+撤销绑定也不会延长传输对象的有效期。
+
+Around Advice 可以通过 `Exchange.Response()` 写入认证拒绝响应；当声明的返回类型
+允许短路时，不调用续体。写入或提交响应会将该决定传递给适配器。AOP 调用链展开后，
+Gin 适配器会中止后续原生 handler。提交前发生的错误交由配置的错误策略映射；提交后
+发生错误时只报告，不替换已有响应。
+
+`pkg/web/webtest.NewRequest` 和 `NewResponse` 返回基于私有实现的接口测试对象。它们
+不赋予认证身份或容器所有权；测试通过与适配器相同的 `web.NewExchange` 和 `web.Bind`
+契约进行绑定。

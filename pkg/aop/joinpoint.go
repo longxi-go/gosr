@@ -14,43 +14,44 @@
 
 package aop
 
-import "context"
-
 // JoinPoint exposes call-local argument slots and immutable source metadata.
-// Reading a slot does not transfer ownership of referenced business objects.
+// The returned slice is detached; referenced business objects retain normal Go
+// pointer, map and slice sharing semantics.
 type JoinPoint interface {
 	Signature() Signature
-	Args() []Argument
+	Arguments() []Argument
 }
 
-// ProceedingJoinPoint advances an opaque business tuple through its error channel.
-// The method bridge retains the tuple; generic Advice cannot fabricate it.
-type ProceedingJoinPoint interface {
-	JoinPoint
-	Proceed(context.Context) error
-}
-
-// TypedJoinPoint preserves the complete callable type selected by source checks.
-// F's signature is a compiler responsibility, not a runtime reflection operation.
-type TypedJoinPoint[F any] interface {
-	JoinPoint
-	Next() F
-}
-
-// ReplayJoinPoint grants an explicit repeatable downstream capability. Each
-// attempt supplies the complete original signature and must finish unwinding
-// before another starts. Ordinary TypedJoinPoint.Next remains single-use.
-type ReplayJoinPoint[F any] interface {
-	JoinPoint
-	Replay() F
-}
-
-// ProceedFunc is the common control channel, not an erased business signature.
-type ProceedFunc = func(context.Context) error
-
-// Argument pairs one declaration slot with a shallow business value. The top-level
-// snapshot is isolated; pointers, maps and slices retain normal Go sharing.
+// Argument keeps declaration metadata paired with one opaque invocation value.
+// Callers can replace the value while the compiler-owned parameter metadata stays
+// fixed to its original position and static type.
 type Argument struct {
-	Parameter Parameter
-	Value     any
+	parameter Parameter
+	value     Value
+}
+
+// NewArgument pairs one compiler-described parameter with its invocation value.
+// The target bridge validates metadata and type compatibility before invocation.
+func NewArgument(parameter Parameter, value Value) Argument {
+	return Argument{
+		parameter: parameter,
+		value:     value,
+	}
+}
+
+// Parameter returns the original declaration slot for this argument.
+func (a Argument) Parameter() Parameter {
+	return a.parameter
+}
+
+// Value returns the opaque value associated with the declaration slot.
+func (a Argument) Value() Value {
+	return a.value
+}
+
+// WithValue returns a copy with a replacement value and unchanged declaration
+// metadata. Go pointers, maps and slices inside the value are not deep-copied.
+func (a Argument) WithValue(value Value) Argument {
+	a.value = value
+	return a
 }

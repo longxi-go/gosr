@@ -105,8 +105,9 @@ func (t TypeDescriptor) String() string {
 	return t.definition.Display
 }
 
-// Parameter describes one declaration slot. A variadic ...T is one []T slot;
-// receiver and injected JoinPoint parameters are not part of this sequence.
+// Parameter describes one business argument slot. A leading standard
+// context.Context, receiver and framework-injected invocation are not included.
+// A variadic ...T is represented as one []T slot.
 type Parameter struct {
 	Index    int
 	Name     string

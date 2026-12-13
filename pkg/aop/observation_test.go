@@ -22,20 +22,24 @@ import (
 
 func TestObservationArgumentsCopySlotsAndKeepGoReferenceSemantics(t *testing.T) {
 	value := []string{"original"}
-	args := []aop.Argument{
-		{
-			Value: value,
-		},
-	}
+	args := []aop.Argument{aop.NewArgument(aop.Parameter{}, aop.ValueOf(value))}
 	observation := aop.NewObservation(aop.Signature{}, args)
-	args[0].Value = "overwritten input"
-	snapshot := observation.Args()
-	snapshot[0].Value = "overwritten output"
-	if observation.Args()[0].Value.([]string)[0] != "original" {
+	args[0] = args[0].WithValue(aop.ValueOf("overwritten input"))
+	snapshot := observation.Arguments()
+	snapshot[0] = snapshot[0].WithValue(aop.ValueOf("overwritten output"))
+	observed, err := aop.ValueAs[[]string](observation.Arguments()[0].Value())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if observed[0] != "original" {
 		t.Fatal("observation argument slots share mutable backing storage")
 	}
 	value[0] = "shared referent"
-	if observation.Args()[0].Value.([]string)[0] != "shared referent" {
+	observed, err = aop.ValueAs[[]string](observation.Arguments()[0].Value())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if observed[0] != "shared referent" {
 		t.Fatal("argument view changed ordinary Go reference semantics")
 	}
 }

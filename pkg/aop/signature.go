@@ -22,16 +22,13 @@ import (
 	"github.com/longxi-go/gosr/pkg/option"
 )
 
-const (
-	contextPackage = "context"
-	contextType    = "Context"
-	errorType      = "error"
-)
+const errorType = "error"
 
 // FunctionSignature is compiler-produced declaration data. Its sequences are
 // detached on construction; it contains neither a callable target nor admission.
 type FunctionSignature struct {
 	Identity   MethodIdentity
+	HasContext bool
 	Parameters []Parameter
 	Interfaces []TypeDescriptor
 	Results    []TypeDescriptor
@@ -114,11 +111,7 @@ func (s Signature) Annotations() annotation.MetadataContext {
 // HasContext recognizes only the first standard context.Context declaration.
 // Additional Context parameters remain business data.
 func (s Signature) HasContext() bool {
-	if len(s.definition.Parameters) == 0 {
-		return false
-	}
-	value := s.definition.Parameters[0].Type
-	return value.Kind() == InterfaceKind && value.PackagePath() == contextPackage && value.Name() == contextType
+	return s.definition.HasContext
 }
 
 // HasError recognizes only the final standard error declaration.

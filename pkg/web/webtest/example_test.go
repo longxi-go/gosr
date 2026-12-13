@@ -15,7 +15,6 @@
 package webtest_test
 
 import (
-	"context"
 	"fmt"
 	"net/http"
 
@@ -24,13 +23,21 @@ import (
 )
 
 func ExampleNewResponse() {
-	request := webtest.NewRequest(context.Background(), http.MethodGet, "/", nil)
+	request, err := webtest.NewRequest(http.MethodGet, "/", nil)
+	if err != nil {
+		panic(err)
+	}
 	response := webtest.NewResponse()
 	exchange, err := web.NewExchange(request, response)
 	if err != nil {
 		panic(err)
 	}
-	exchange.Response().WriteHeader(http.StatusUnauthorized)
-	fmt.Println(response.Code)
-	// Output: 401
+	if err := exchange.Response().SetStatusCode(http.StatusUnauthorized); err != nil {
+		panic(err)
+	}
+	if _, err := exchange.Response().Write([]byte("denied")); err != nil {
+		panic(err)
+	}
+	fmt.Println(response.StatusCode(), response.Committed(), string(response.BodyBytes()))
+	// Output: 401 true denied
 }

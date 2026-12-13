@@ -1,0 +1,92 @@
+// Copyright © 2026-present the longxi-go/gosr authors. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     https://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package aop_test
+
+import (
+	"context"
+	"testing"
+
+	"github.com/longxi-go/gosr/pkg/aop"
+)
+
+var (
+	_ aop.MethodInterceptor = methodInterceptorFunc(nil)
+	_ aop.MethodInvocation  = (*methodInvocation)(nil)
+)
+
+func TestMethodInterceptorUsesOneInvocationContract(t *testing.T) {
+	interceptor := methodInterceptorFunc(func(invocation aop.MethodInvocation) aop.InvocationResult {
+		return invocation.Proceed()
+	})
+
+	for _, methodName := range []string{"Find", "Remove"} {
+		invocation := &methodInvocation{
+			signature: signature(t, methodName),
+		}
+		result := interceptor.Invoke(invocation)
+		if result.Err != nil || invocation.proceeded != 1 {
+			t.Fatalf("%s invocation result = %+v, proceeds = %d", methodName, result, invocation.proceeded)
+		}
+	}
+}
+
+func signature(t *testing.T, methodName string) aop.Signature {
+	t.Helper()
+	signature, err := aop.NewSignature(aop.FunctionSignature{
+		Identity: aop.MethodIdentity{
+			BeanID: "orders",
+			Name:   methodName,
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return signature
+}
+
+type methodInterceptorFunc func(aop.MethodInvocation) aop.InvocationResult
+
+func (f methodInterceptorFunc) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+	return f(invocation)
+}
+
+type methodInvocation struct {
+	signature aop.Signature
+	proceeded int
+	result    aop.InvocationResult
+}
+
+func (i *methodInvocation) Signature() aop.Signature {
+	return i.signature
+}
+
+func (i *methodInvocation) Arguments() []aop.Argument {
+	return nil
+}
+
+func (i *methodInvocation) Context() context.Context {
+	return context.Background()
+}
+
+func (*methodInvocation) ReportDiagnostic(aop.Diagnostic) {}
+
+func (i *methodInvocation) Proceed() aop.InvocationResult {
+	i.proceeded++
+	return i.result
+}
+
+func (i *methodInvocation) ProceedWith(context.Context, []aop.Argument) aop.InvocationResult {
+	return i.Proceed()
+}

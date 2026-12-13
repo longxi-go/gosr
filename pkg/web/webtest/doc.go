@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package webtest provides explicit HTTP exchange fixtures using net/http/httptest.
-// Fixtures require ordinary web.Bind calls and confer no authentication or scope.
+// Package webtest provides interface-based HTTP request and response fixtures
+// for unit tests. Mock values use the same web.Exchange and Context binding
+// APIs as framework adapters; they do not install authentication, routing or
+// application scope implicitly.
 package webtest

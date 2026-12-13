@@ -70,6 +70,7 @@ func TestCrossPackageSignatureQueryAndDetachment(t *testing.T) {
 			BeanID: "orders",
 			Name:   "Get",
 		},
+		HasContext: true,
 		Parameters: parameters,
 		Results:    results,
 		Metadata:   metadata,

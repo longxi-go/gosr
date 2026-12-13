@@ -18,14 +18,18 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"net/http/httptest"
 
 	"github.com/longxi-go/gosr/pkg/web"
+	"github.com/longxi-go/gosr/pkg/web/webtest"
 )
 
 func ExampleBind() {
-	request := httptest.NewRequest(http.MethodGet, "/orders", nil)
-	exchange, err := web.NewExchange(request, httptest.NewRecorder())
+	request, err := webtest.NewRequest(http.MethodGet, "/orders", nil)
+	if err != nil {
+		panic(err)
+	}
+	response := webtest.NewResponse()
+	exchange, err := web.NewExchange(request, response)
 	if err != nil {
 		panic(err)
 	}
@@ -33,7 +37,7 @@ func ExampleBind() {
 	if err != nil {
 		panic(err)
 	}
-	fmt.Println(web.Lookup(ctx).Unwrap().Request().URL.Path)
+	fmt.Println(web.Lookup(ctx).Unwrap().Request().URL().Path)
 	// Revocation also affects derived Contexts; saved native objects still obey
 	// the transport lifetime and must not be used after request completion.
 	release()

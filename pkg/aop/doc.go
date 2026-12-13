@@ -12,12 +12,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package aop defines statically generated interception contracts. Advice reads
-// immutable source metadata and call-local argument snapshots; typed Advice
-// changes arguments and results through a complete Go function signature.
+// Package aop defines the common method interception contract used by statically
+// generated proxies. MethodInterceptor implementations receive one
+// MethodInvocation regardless of the target method's Go signature.
 //
-// Implementations own continuation validity, admission, scope protection and
-// cleanup. Constructing metadata never grants permission to invoke a managed
-// target. Business calls require neither reflective invocation nor a mutable
-// argument/result table. Self-invocation remains an ordinary Go call.
+// Invocation values preserve their source types behind Value. Generated bridges
+// validate and convert values with ordinary Go assignments; they do not inspect
+// runtime values with reflection. Implementations own continuation validity,
+// admission, scope protection and cleanup. Self-invocation remains an ordinary
+// Go call.
 package aop

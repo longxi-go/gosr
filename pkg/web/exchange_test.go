@@ -16,11 +16,12 @@ package web_test
 
 import (
 	"context"
+	"errors"
 	"net/http"
-	"net/http/httptest"
 	"testing"
 
 	"github.com/longxi-go/gosr/pkg/web"
+	"github.com/longxi-go/gosr/pkg/web/webtest"
 )
 
 func TestExchangeRequiresExplicitActiveBinding(t *testing.T) {
@@ -28,8 +29,11 @@ func TestExchangeRequiresExplicitActiveBinding(t *testing.T) {
 	if web.Lookup(ctx).IsSome() {
 		t.Fatal("non-HTTP invocation acquired an implicit exchange")
 	}
-	request := httptest.NewRequest(http.MethodGet, "/orders", nil)
-	response := httptest.NewRecorder()
+	request, err := webtest.NewRequest(http.MethodGet, "/orders", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response := webtest.NewResponse()
 	exchange, err := web.NewExchange(request, response)
 	if err != nil {
 		t.Fatal(err)
@@ -45,5 +49,19 @@ func TestExchangeRequiresExplicitActiveBinding(t *testing.T) {
 	release()
 	if web.Lookup(bound).IsSome() {
 		t.Fatal("expired binding remained available")
+	}
+}
+
+func TestNewExchangeRejectsMissingRequestOrResponse(t *testing.T) {
+	response := webtest.NewResponse()
+	if _, err := web.NewExchange(nil, response); !errors.Is(err, web.ErrInvalidExchange) {
+		t.Fatalf("nil request error = %v", err)
+	}
+	request, err := webtest.NewRequest(http.MethodGet, "/", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := web.NewExchange(request, nil); !errors.Is(err, web.ErrInvalidExchange) {
+		t.Fatalf("nil response error = %v", err)
 	}
 }

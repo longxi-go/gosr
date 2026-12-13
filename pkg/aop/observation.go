@@ -16,7 +16,7 @@ package aop
 
 import "slices"
 
-// Observation provides method metadata and shallow argument snapshots without
+// Observation provides method metadata and argument snapshots without
 // granting continuation or resource ownership.
 type Observation struct {
 	signature Signature
@@ -38,8 +38,8 @@ func (o Observation) Signature() Signature {
 	return o.signature
 }
 
-// Args copies argument slots while retaining Go reference-value semantics.
-func (o Observation) Args() []Argument {
+// Arguments copies argument slots while retaining Go reference-value semantics.
+func (o Observation) Arguments() []Argument {
 	return slices.Clone(o.arguments)
 }
 
