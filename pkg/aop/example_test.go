@@ -20,8 +20,8 @@ import (
 	"github.com/longxi-go/gosr/pkg/aop"
 )
 
-func ExampleNewSignature() {
-	signature, err := aop.NewSignature(aop.FunctionSignature{
+func ExampleNewFunctionSignature() {
+	signature, err := aop.NewFunctionSignature(aop.FunctionSignatureDefinition{
 		Identity: aop.MethodIdentity{
 			BeanID: "orders",
 			Name:   "Refresh",

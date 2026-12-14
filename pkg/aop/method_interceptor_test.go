@@ -44,7 +44,7 @@ func TestMethodInterceptorUsesOneInvocationContract(t *testing.T) {
 
 func signature(t *testing.T, methodName string) aop.Signature {
 	t.Helper()
-	signature, err := aop.NewSignature(aop.FunctionSignature{
+	signature, err := aop.NewFunctionSignature(aop.FunctionSignatureDefinition{
 		Identity: aop.MethodIdentity{
 			BeanID: "orders",
 			Name:   methodName,

@@ -28,7 +28,7 @@ func TestAssemblyDescriptionDetachesBindingOrder(t *testing.T) {
 			Order: 100,
 		},
 	}
-	assembly := aop.NewAssembly(aop.Signature{}, bindings)
+	assembly := aop.NewAssembly(aop.FunctionSignature{}, bindings)
 	bindings[0].Order = -1
 	copy := assembly.Bindings()
 	copy[0].Group = "changed"

@@ -19,8 +19,9 @@ Exchange independently of AOP and containers.
 
 ## Method metadata
 
-`FunctionSignature` is declaration data. `NewSignature` validates its shape and
-copies the parameter, result and interface sequences. A logical method is
+`Signature` is the method-metadata interface. `FunctionSignature` implements it
+with validated declaration data. `NewFunctionSignature` copies the parameter,
+result and interface sequences. A logical method is
 identified by `MethodIdentity{BeanID, Name}`; all exposed interface memberships
 remain available through `Interfaces()`.
 
@@ -31,9 +32,11 @@ Go sharing. There is no reflection-based type inference or mutable argument tabl
 
 Only a leading standard `context.Context` and a trailing standard `error` are
 framework channels. Other Context parameters and error results remain business
-data. `Signature.Lookup[T]()` delegates to the Annotation query contract and
-returns `option.Option[T]`; `LookupAll[T]()` preserves occurrence order. Effective
-annotation provenance can retain several declarations through `Usage.Sources`.
+data. `aop.Lookup[T](signature)` delegates to the Annotation query contract and
+returns `option.Option[T]`; `aop.LookupAll[T](signature)` preserves occurrence
+order. The queries are package functions because Go interfaces cannot declare
+generic methods. Effective annotation provenance can retain several declarations
+through `Usage.Sources`.
 
 ## Interception contract
 

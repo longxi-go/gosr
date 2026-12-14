@@ -23,7 +23,7 @@ import (
 func TestObservationArgumentsCopySlotsAndKeepGoReferenceSemantics(t *testing.T) {
 	value := []string{"original"}
 	args := []aop.Argument{aop.NewArgument(aop.Parameter{}, aop.ValueOf(value))}
-	observation := aop.NewObservation(aop.Signature{}, args)
+	observation := aop.NewObservation(aop.FunctionSignature{}, args)
 	args[0] = args[0].WithValue(aop.ValueOf("overwritten input"))
 	snapshot := observation.Arguments()
 	snapshot[0] = snapshot[0].WithValue(aop.ValueOf("overwritten output"))

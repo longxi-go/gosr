@@ -17,18 +17,19 @@ flowchart LR
 
 ## 方法元数据
 
-`FunctionSignature` 描述方法声明。`NewSignature` 校验其结构并复制参数、结果和接口
-序列。逻辑方法由 `MethodIdentity{BeanID, Name}` 标识；`Interfaces()` 保留其全部
-显式暴露的接口归属。
+`Signature` 是方法元数据接口。`FunctionSignature` 使用经过校验的方法声明数据实现该
+接口。`NewFunctionSignature` 会复制参数、结果和接口序列。逻辑方法由
+`MethodIdentity{BeanID, Name}` 标识；`Interfaces()` 保留其全部显式暴露的接口归属。
 
 `Parameters()` 提供索引、声明名称、静态 `TypeDescriptor` 和可变参数标记。
 `Arguments()` 提供当前节点的参数槽及对应类型描述。参数槽被复制，指针、slice 和 map
 仍遵循 Go 的共享语义。框架不通过反射推断类型，也不提供可变的全链参数表。
 
 只有首位标准 `context.Context` 与末位标准 `error` 是框架通道，其余位置的
-Context 参数和 error 结果均为业务数据。`Signature.Lookup[T]()` 委托 Annotation
-查询并返回 `option.Option[T]`；`LookupAll[T]()` 保留出现顺序。合并后的注解可以
-通过 `Usage.Sources` 保留多个来源声明。
+Context 参数和 error 结果均为业务数据。`aop.Lookup[T](signature)` 委托 Annotation
+查询并返回 `option.Option[T]`；`aop.LookupAll[T](signature)` 保留出现顺序。查询采用包级
+函数，因为 Go 接口不能声明泛型方法。合并后的注解可以通过 `Usage.Sources` 保留多个
+来源声明。
 
 ## 拦截契约
 

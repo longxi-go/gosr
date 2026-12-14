@@ -65,7 +65,7 @@ func TestCrossPackageSignatureQueryAndDetachment(t *testing.T) {
 		},
 	}
 	results := []aop.TypeDescriptor{errorType}
-	signature, err := aop.NewSignature(aop.FunctionSignature{
+	signature, err := aop.NewFunctionSignature(aop.FunctionSignatureDefinition{
 		Identity: aop.MethodIdentity{
 			BeanID: "orders",
 			Name:   "Get",
@@ -91,7 +91,8 @@ func TestCrossPackageSignatureQueryAndDetachment(t *testing.T) {
 	if !signature.HasContext() || !signature.HasError() {
 		t.Fatal("leading/trailing channels were lost")
 	}
-	if signature.Lookup[*audited]().Unwrap().Action != "order.read" {
+	var methodSignature aop.Signature = signature
+	if aop.Lookup[*audited](methodSignature).Unwrap().Action != "order.read" {
 		t.Fatal("typed lookup failed")
 	}
 }
@@ -113,7 +114,7 @@ func TestNonLeadingContextAndNonTrailingErrorAreBusinessData(t *testing.T) {
 		Name:    "string",
 		Display: "string",
 	})
-	signature, err := aop.NewSignature(aop.FunctionSignature{
+	signature, err := aop.NewFunctionSignature(aop.FunctionSignatureDefinition{
 		Identity: aop.MethodIdentity{
 			BeanID: "orders",
 			Name:   "Compare",
@@ -139,7 +140,7 @@ func TestNonLeadingContextAndNonTrailingErrorAreBusinessData(t *testing.T) {
 }
 
 func TestInvalidSignaturePreparation(t *testing.T) {
-	for _, definition := range []aop.FunctionSignature{
+	for _, definition := range []aop.FunctionSignatureDefinition{
 		{},
 		{
 			Identity: aop.MethodIdentity{
@@ -165,7 +166,7 @@ func TestInvalidSignaturePreparation(t *testing.T) {
 			},
 		},
 	} {
-		if _, err := aop.NewSignature(definition); err == nil {
+		if _, err := aop.NewFunctionSignature(definition); err == nil {
 			t.Fatal("invalid static description accepted")
 		}
 	}
@@ -194,7 +195,7 @@ func TestSignatureRetainsIndependentInterfaceAndResultMetadata(t *testing.T) {
 	})
 	interfaces := []aop.TypeDescriptor{contract}
 	results := []aop.TypeDescriptor{result}
-	signature, err := aop.NewSignature(aop.FunctionSignature{
+	signature, err := aop.NewFunctionSignature(aop.FunctionSignatureDefinition{
 		Identity: aop.MethodIdentity{
 			BeanID: "orders",
 			Name:   "Name",
@@ -241,7 +242,7 @@ func TestInvalidTypeAndVariadicDescriptionsAreRejected(t *testing.T) {
 		Kind:    aop.StringKind,
 		Display: "string",
 	})
-	_, err := aop.NewSignature(aop.FunctionSignature{
+	_, err := aop.NewFunctionSignature(aop.FunctionSignatureDefinition{
 		Identity: aop.MethodIdentity{
 			BeanID: "orders",
 			Name:   "Get",
