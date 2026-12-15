@@ -22,17 +22,17 @@ import (
 )
 
 var (
-	_ aop.MethodInterceptor = methodInterceptorFunc(nil)
-	_ aop.MethodInvocation  = (*methodInvocation)(nil)
+	_ aop.FunctionInterceptor = functionInterceptorFunc(nil)
+	_ aop.FunctionInvocation  = (*functionInvocation)(nil)
 )
 
-func TestMethodInterceptorUsesOneInvocationContract(t *testing.T) {
-	interceptor := methodInterceptorFunc(func(invocation aop.MethodInvocation) aop.InvocationResult {
+func TestFunctionInterceptorUsesOneInvocationContract(t *testing.T) {
+	interceptor := functionInterceptorFunc(func(invocation aop.FunctionInvocation) aop.InvocationResult {
 		return invocation.Proceed()
 	})
 
 	for _, methodName := range []string{"Find", "Remove"} {
-		invocation := &methodInvocation{
+		invocation := &functionInvocation{
 			signature: signature(t, methodName),
 		}
 		result := interceptor.Invoke(invocation)
@@ -56,37 +56,37 @@ func signature(t *testing.T, methodName string) aop.Signature {
 	return signature
 }
 
-type methodInterceptorFunc func(aop.MethodInvocation) aop.InvocationResult
+type functionInterceptorFunc func(aop.FunctionInvocation) aop.InvocationResult
 
-func (f methodInterceptorFunc) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+func (f functionInterceptorFunc) Invoke(invocation aop.FunctionInvocation) aop.InvocationResult {
 	return f(invocation)
 }
 
-type methodInvocation struct {
+type functionInvocation struct {
 	signature aop.Signature
 	proceeded int
 	result    aop.InvocationResult
 }
 
-func (i *methodInvocation) Signature() aop.Signature {
+func (i *functionInvocation) Signature() aop.Signature {
 	return i.signature
 }
 
-func (i *methodInvocation) Arguments() []aop.Argument {
+func (i *functionInvocation) Arguments() []aop.Argument {
 	return nil
 }
 
-func (i *methodInvocation) Context() context.Context {
+func (i *functionInvocation) Context() context.Context {
 	return context.Background()
 }
 
-func (*methodInvocation) ReportDiagnostic(aop.Diagnostic) {}
+func (*functionInvocation) ReportDiagnostic(aop.Diagnostic) {}
 
-func (i *methodInvocation) Proceed() aop.InvocationResult {
+func (i *functionInvocation) Proceed() aop.InvocationResult {
 	i.proceeded++
 	return i.result
 }
 
-func (i *methodInvocation) ProceedWith(context.Context, []aop.Argument) aop.InvocationResult {
+func (i *functionInvocation) ProceedWith(context.Context, []aop.Argument) aop.InvocationResult {
 	return i.Proceed()
 }

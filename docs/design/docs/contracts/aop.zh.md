@@ -4,8 +4,8 @@
 flowchart LR
     S[源码注解] --> C[静态选择与类型校验]
     C --> P[生成的业务代理]
-    P --> J[MethodInvocation]
-    J --> A[MethodInterceptor 调用链]
+    P --> J[FunctionInvocation]
+    J --> A[FunctionInterceptor 调用链]
     A --> T[目标方法]
     H[HTTP 适配器] --> E[绑定到 Context 的 Exchange]
     E --> A
@@ -33,8 +33,8 @@ Context 参数和 error 结果均为业务数据。`aop.Lookup[T](signature)` �
 
 ## 拦截契约
 
-`MethodInterceptor.Invoke(MethodInvocation) InvocationResult` 是方法拦截的统一扩展
-接口。每个节点接收同一套调用局部契约，并决定是否继续。`MethodInvocation` 内嵌
+`FunctionInterceptor.Invoke(FunctionInvocation) InvocationResult` 是方法拦截的统一扩展
+接口。每个节点接收同一套调用局部契约，并决定是否继续。`FunctionInvocation` 内嵌
 `JoinPoint`，提供当前 `Signature`、参数浅快照 `Arguments()`、生效的 `Context`、
 `Proceed()` 和 `ProceedWith(ctx, arguments)`。`Proceed` 使用当前值向下推进一次；
 `ProceedWith` 为下游调用段传入替换值。两者都不会修改外层拦截器已接收的参数。
@@ -49,8 +49,8 @@ IoC 在分发时校验此结构，并在生成的方法边界执行静态类型�
 声明类型。零值 `Value` 无效。该设计保留 Go 的静态赋值规则，不在运行时检查类型或
 使用反射。
 
-`ReplayMethodInvocation` 是同一调用帧上的可选能力，可显式重新执行下游，而不改变
-`Proceed` 的单次调用语义。`Observer` 适配到 `MethodInterceptor`；它接收只读观测，
+`ReplayFunctionInvocation` 是同一调用帧上的可选能力，可显式重新执行下游，而不改变
+`Proceed` 的单次调用语义。`Observer` 适配到 `FunctionInterceptor`；它接收只读观测，
 由框架在入口回调之后推进调用链。
 
 普通续体不得重复、并发或在所属 Advice 返回后调用。续体协议误用通过

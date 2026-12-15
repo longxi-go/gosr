@@ -13,8 +13,8 @@
 // limitations under the License.
 
 // Package aop defines the common method interception contract used by statically
-// generated proxies. MethodInterceptor implementations receive one
-// MethodInvocation regardless of the target method's Go signature.
+// generated proxies. FunctionInterceptor implementations receive one
+// FunctionInvocation regardless of the target method's Go signature.
 //
 // Invocation values preserve their source types behind Value. Generated bridges
 // validate and convert values with ordinary Go assignments; they do not inspect

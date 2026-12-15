@@ -27,7 +27,7 @@ flowchart TB
 | 排序 | `pkg/ordered` | [优先级分组和排序规则](docs/design/docs/contracts/events-ordering.zh.md) |
 | 事件 | `pkg/event` | [类型化事件、同步发布和监听器](docs/design/docs/contracts/events-ordering.zh.md) |
 | 环境 | `pkg/environment` | [值、属性解析、Profile、快照和类型化绑定](docs/design/docs/contracts/environment.zh.md) |
-| AOP 与 HTTP 调用 | `pkg/aop`、`pkg/web`、`pkg/web/webtest` | [MethodInterceptor、MethodInvocation、类型化值、观测、链装配与 Exchange](docs/design/docs/contracts/aop.zh.md) |
+| AOP 与 HTTP 调用 | `pkg/aop`、`pkg/web`、`pkg/web/webtest` | [FunctionInterceptor、FunctionInvocation、类型化值、观测、链装配与 Exchange](docs/design/docs/contracts/aop.zh.md) |
 
 可选的[流水线](docs/design/docs/contracts/pipeline.zh.md)和
 [代码生成辅助功能](docs/design/docs/contracts/codegen.zh.md)为工具提供可执行支持。

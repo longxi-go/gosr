@@ -4,8 +4,8 @@
 flowchart LR
     S[Source annotations] --> C[Static selection and type checking]
     C --> P[Generated business proxy]
-    P --> J[MethodInvocation]
-    J --> A[MethodInterceptor chain]
+    P --> J[FunctionInvocation]
+    J --> A[FunctionInterceptor chain]
     A --> T[Target method]
     H[HTTP adapter] --> E[Context-bound Exchange]
     E --> A
@@ -40,9 +40,9 @@ through `Usage.Sources`.
 
 ## Interception contract
 
-`MethodInterceptor.Invoke(MethodInvocation) InvocationResult` is the common
+`FunctionInterceptor.Invoke(FunctionInvocation) InvocationResult` is the common
 extension point for method interception. Every node receives the same call-local
-contract and controls whether to continue. `MethodInvocation` embeds `JoinPoint`
+contract and controls whether to continue. `FunctionInvocation` embeds `JoinPoint`
 and exposes the current `Signature`, a shallow `Arguments()` snapshot, the
 effective `Context`, `Proceed()` and `ProceedWith(ctx, arguments)`. `Proceed`
 advances once with the current values; `ProceedWith` supplies values for the
@@ -62,9 +62,9 @@ generated bridge then uses ordinary Go assignment to pass a value to a declared
 parameter type. A zero `Value` is invalid. This preserves compile-time
 assignability rules without runtime type inspection or reflection.
 
-`ReplayMethodInvocation` is an optional capability on the same invocation frame.
+`ReplayFunctionInvocation` is an optional capability on the same invocation frame.
 It provides explicit downstream replay without changing the single-use semantics
-of `Proceed`. `Observer` is adapted to `MethodInterceptor`; it receives a
+of `Proceed`. `Observer` is adapted to `FunctionInterceptor`; it receives a
 read-only observation and the framework advances the chain after entry.
 
 Ordinary continuations cannot be reused, called concurrently or retained after

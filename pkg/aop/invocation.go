@@ -25,9 +25,9 @@ type InvocationResult struct {
 	Err    error
 }
 
-// MethodInvocation is the call-local frame shared by every interceptor node.
+// FunctionInvocation is the call-local frame shared by every interceptor node.
 // Implementations own continuation validity, admission and target invocation.
-type MethodInvocation interface {
+type FunctionInvocation interface {
 	JoinPoint
 	Context() context.Context
 	ReportDiagnostic(Diagnostic)
@@ -39,24 +39,24 @@ type MethodInvocation interface {
 	ProceedWith(context.Context, []Argument) InvocationResult
 }
 
-// MethodInterceptor controls whether the invocation continues. Ordinary advice
+// FunctionInterceptor controls whether the invocation continues. Ordinary advice
 // adapters may call Proceed automatically according to their advice semantics.
-type MethodInterceptor interface {
-	Invoke(MethodInvocation) InvocationResult
+type FunctionInterceptor interface {
+	Invoke(FunctionInvocation) InvocationResult
 }
 
-// MethodInterceptorFunc adapts a function to the common interceptor contract.
-type MethodInterceptorFunc func(MethodInvocation) InvocationResult
+// FunctionInterceptorFunc adapts a function to the common interceptor contract.
+type FunctionInterceptorFunc func(FunctionInvocation) InvocationResult
 
 // Invoke delegates to the adapted function.
-func (f MethodInterceptorFunc) Invoke(invocation MethodInvocation) InvocationResult {
+func (f FunctionInterceptorFunc) Invoke(invocation FunctionInvocation) InvocationResult {
 	return f(invocation)
 }
 
-// ReplayMethodInvocation exposes explicit downstream replay as an optional
+// ReplayFunctionInvocation exposes explicit downstream replay as an optional
 // capability on the same call frame. It does not replace the single-use Proceed.
-type ReplayMethodInvocation interface {
-	MethodInvocation
+type ReplayFunctionInvocation interface {
+	FunctionInvocation
 	// Replay executes another downstream attempt under the invocation's replay rules.
 	// Invalid use is returned in InvocationResult.Err as an aop: error.
 	Replay(context.Context, []Argument) InvocationResult
